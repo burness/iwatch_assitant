@@ -35,6 +35,7 @@
   - iPhone 本地转写（SpeechAnalyzer）→ 本地摘要（Foundation Models）
   - 列表 / 详情 / 原文时间戳 / 重试 / 待办勾选 / 重命名 / 删除
   - 首次引导与录音同意提示、设置页、清空全部
+  - 原始音频默认 30 天自动删除（可改 7 / 30 / 90 天或永不），转写与摘要保留到手动删除
   - Watch 表盘 complication / Smart Stack：点按直接开始录音
 - **M0 / 技术验证**：进行中
   - [ ] 验证 Apple Watch 录音与后台音频

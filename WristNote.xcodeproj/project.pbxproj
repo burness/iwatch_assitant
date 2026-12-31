@@ -27,6 +27,7 @@
 		709729E465C10DCA61E4FE24 /* RecordingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2AD516894D8CFD60AA81D1 /* RecordingStore.swift */; };
 		787F4A7541A9742B7D64B903 /* RecordingProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A967B57AA65CCF1502CA77 /* RecordingProcessor.swift */; };
 		7B0520EC5CE524878E99A23C /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0ABDEA77C012665E25C87609 /* WristNoteCore */; };
+		81C1F7F4198422E2411B6560 /* RecordingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADFCA32F3B14BE2EB42A11EA /* RecordingStoreTests.swift */; };
 		93258ED8894DA95657C9F99D /* WristNoteTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */; };
 		963BAB5E8545C535C030D756 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67970149EF4F6A663F46CE6F /* OnboardingView.swift */; };
 		9A110F791EBE138B085EC9C6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CF1AF55ADE56D6135DAB8B26 /* Assets.xcassets */; };
@@ -110,6 +111,7 @@
 		9AE60E45315F6981E3F1C499 /* WristNoteWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WristNoteWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2EDF85951E2904E6ED4DF2A /* PhoneConnectivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnectivityService.swift; sourceTree = "<group>"; };
 		AAB08A1FE3BC1DC0B89A3903 /* WatchCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCaptureView.swift; sourceTree = "<group>"; };
+		ADFCA32F3B14BE2EB42A11EA /* RecordingStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStoreTests.swift; sourceTree = "<group>"; };
 		C1C7671D4D343436ECAC5AC9 /* WristNoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WristNoteApp.swift; sourceTree = "<group>"; };
 		C6F389E4FA2BE017BC1E1013 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		C6F5BE70DD925FAF877D2C78 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -162,6 +164,7 @@
 		12295F1952706DF3C3922BA0 /* WristNoteTests */ = {
 			isa = PBXGroup;
 			children = (
+				ADFCA32F3B14BE2EB42A11EA /* RecordingStoreTests.swift */,
 				470E6EDBF132E5C09AEF9CC3 /* TranscriptionServiceTests.swift */,
 				D5C65369D80B5C1210B73950 /* Fixtures */,
 			);
@@ -477,6 +480,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				81C1F7F4198422E2411B6560 /* RecordingStoreTests.swift in Sources */,
 				B7E54C2CA577F6AAED3D39AB /* TranscriptionServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

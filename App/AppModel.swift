@@ -31,6 +31,7 @@ final class AppModel: ObservableObject {
             self?.isPhoneReachable = reachable
         }
         connectivity.activate()
+        applyRetentionPolicy()
         resumeUnfinished()
     }
 
@@ -76,6 +77,12 @@ final class AppModel: ObservableObject {
 
     func deleteAllRecordings() {
         store.deleteAll()
+    }
+
+    func applyRetentionPolicy() {
+        let days = UserDefaults.standard.object(forKey: "audioRetentionDays") as? Int ?? 30
+        guard days > 0 else { return }
+        store.purgeExpiredAudio(olderThan: days)
     }
 
     private func handleIncoming(_ file: PhoneConnectivityService.IncomingFile) {

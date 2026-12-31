@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showDeleteAllConfirmation = false
+    @AppStorage("audioRetentionDays") private var retentionDays = 30
 
     var body: some View {
         List {
@@ -37,7 +38,16 @@ struct SettingsView: View {
 
             Section("存储") {
                 LabeledContent("已保存记录", value: "\(store.recordings.count) 条")
-                Text("记录会保留到你在腕录里手动删除。删除时会同时移除音频、转写和摘要。")
+                Picker("原始音频保留", selection: $retentionDays) {
+                    Text("7 天").tag(7)
+                    Text("30 天").tag(30)
+                    Text("90 天").tag(90)
+                    Text("永不自动删除").tag(0)
+                }
+                .onChange(of: retentionDays) { _, _ in
+                    appModel.applyRetentionPolicy()
+                }
+                Text("到期后会自动删除原始音频，只保留转写和摘要。转写与摘要保留到你在腕录里手动删除；删除记录会同时移除音频、转写和摘要。")
                     .font(.footnote)
                     .foregroundStyle(WristNoteTheme.muted)
                 Button(role: .destructive) {
@@ -96,4 +106,3 @@ struct SettingsView: View {
         }
     }
 }
-

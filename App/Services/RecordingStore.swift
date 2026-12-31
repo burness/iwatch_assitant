@@ -99,6 +99,37 @@ final class RecordingStore: ObservableObject {
         load()
     }
 
+    /// Removes raw audio after the configured retention window while keeping
+    /// the transcript and summary. We never remove audio before a transcript
+    /// exists, so a processing failure can still be retried with the original.
+    func purgeExpiredAudio(olderThan days: Int, now: Date = Date()) {
+        guard days > 0 else { return }
+        let cutoff = now.addingTimeInterval(-Double(days) * 86_400)
+
+        for index in recordings.indices {
+            var recording = recordings[index]
+            guard let fileName = recording.audioFileName,
+                  recording.createdAt < cutoff,
+                  !recording.transcript.isEmpty,
+                  recording.state != .transcribing,
+                  recording.state != .summarizing else {
+                continue
+            }
+
+            let audioURL = folderURL(for: recording.id).appendingPathComponent(fileName)
+            do {
+                if fileManager.fileExists(atPath: audioURL.path) {
+                    try fileManager.removeItem(at: audioURL)
+                }
+                recording.audioFileName = nil
+                try write(recording)
+                recordings[index] = recording
+            } catch {
+                lastError = "清理过期音频失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
     private func load() {
         let folders = (try? fileManager.contentsOfDirectory(
             at: recordingsDirectory,
