@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import Foundation
+import OSLog
 import WatchKit
 import WatchConnectivity
 import WristNoteCore
@@ -21,6 +22,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     @Published private(set) var isBusy = false
     @Published private(set) var lastSavedID: UUID?
 
+    private let logger = Logger(subsystem: "com.burness.wristnote.watchkitapp", category: "recording")
     private let fileManager = FileManager.default
     private let pendingDirectory: URL
     private var recorder: AVAudioRecorder?
@@ -69,8 +71,18 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
 
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .spokenAudio, options: [])
-            try session.setActive(true)
+            do {
+                try session.setCategory(.record, mode: .default, options: [])
+            } catch {
+                logger.error("setCategory failed: \(error.localizedDescription, privacy: .public)")
+                throw WatchRecordingError.audioSession(error.localizedDescription)
+            }
+            do {
+                try session.setActive(true)
+            } catch {
+                logger.error("setActive failed: \(error.localizedDescription, privacy: .public)")
+                throw WatchRecordingError.audioSession(error.localizedDescription)
+            }
 
             let id = UUID()
             let started = Date()
@@ -78,16 +90,26 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
             let url = pendingDirectory.appendingPathComponent(fileName)
             let settings: [String: Any] = [
                 AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-                AVSampleRateKey: 24_000.0,
+                AVSampleRateKey: 44_100.0,
                 AVNumberOfChannelsKey: 1,
-                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
-                AVEncoderBitRateKey: 64_000
+                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
             ]
 
-            let recorder = try AVAudioRecorder(url: url, settings: settings)
+            let recorder: AVAudioRecorder
+            do {
+                recorder = try AVAudioRecorder(url: url, settings: settings)
+            } catch {
+                logger.error("AVAudioRecorder init failed: \(error.localizedDescription, privacy: .public)")
+                throw WatchRecordingError.recorder(error.localizedDescription)
+            }
             recorder.isMeteringEnabled = true
-            guard recorder.prepareToRecord(), recorder.record() else {
-                throw WatchRecordingError.couldNotStart
+            guard recorder.prepareToRecord() else {
+                logger.error("prepareToRecord returned false")
+                throw WatchRecordingError.recorder("prepareToRecord failed")
+            }
+            guard recorder.record() else {
+                logger.error("record returned false")
+                throw WatchRecordingError.recorder("record failed")
             }
 
             self.recorder = recorder
@@ -104,7 +126,10 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
             ))
             startTimer()
         } catch {
-            phase = .failed("无法开始录音。请稍后重试。")
+            let message = error.localizedDescription
+            logger.error("Failed to start recording: \(message, privacy: .public)")
+            print("WristNote recording start failed: \(message)")
+            phase = .failed(message.isEmpty ? "无法开始录音。请稍后重试。" : message)
             deactivateAudioSession()
         }
     }
@@ -358,6 +383,16 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     }
 }
 
-private enum WatchRecordingError: Error {
-    case couldNotStart
+private enum WatchRecordingError: LocalizedError {
+    case audioSession(String)
+    case recorder(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .audioSession:
+            return "音频会话不可用，请重试。"
+        case .recorder(let detail):
+            return "无法开始录音：\(detail)"
+        }
+    }
 }
