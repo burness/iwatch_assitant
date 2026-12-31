@@ -62,6 +62,22 @@ final class AppModel: ObservableObject {
         store.save(recording)
     }
 
+    func rename(recordingID: UUID, title: String) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              var recording = store.recordings.first(where: { $0.id == recordingID }),
+              var summary = recording.summary else {
+            return
+        }
+        summary.title = trimmed
+        recording.summary = summary
+        store.save(recording)
+    }
+
+    func deleteAllRecordings() {
+        store.deleteAll()
+    }
+
     private func handleIncoming(_ file: PhoneConnectivityService.IncomingFile) {
         do {
             let recording = try store.importFromWatch(

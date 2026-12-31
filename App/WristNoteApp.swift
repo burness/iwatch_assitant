@@ -11,7 +11,7 @@ struct WristNoteApp: App {
                 .environmentObject(appModel)
                 .environmentObject(appModel.store)
             #else
-            RecordingLibraryView()
+            WristNoteRootView()
                 .environmentObject(appModel)
                 .environmentObject(appModel.store)
             #endif

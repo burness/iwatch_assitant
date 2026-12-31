@@ -10,6 +10,8 @@ struct RecordingDetailView: View {
 
     @State private var showDeleteConfirmation = false
     @State private var copied = false
+    @State private var showRename = false
+    @State private var titleDraft = ""
 
     private var recording: Recording? {
         store.recordings.first(where: { $0.id == recordingID })
@@ -32,6 +34,12 @@ struct RecordingDetailView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         if recording.state == .ready, recording.summary != nil {
+                            Button {
+                                titleDraft = recording.displayTitle
+                                showRename = true
+                            } label: {
+                                Label("重命名", systemImage: "pencil")
+                            }
                             Button {
                                 UIPasteboard.general.string = RecordingTextFormatter.copyText(for: recording)
                                 copied = true
@@ -66,6 +74,13 @@ struct RecordingDetailView: View {
             Button("好", role: .cancel) {}
         } message: {
             Text("摘要已复制到剪贴板。")
+        }
+        .alert("重命名录音", isPresented: $showRename) {
+            TextField("标题", text: $titleDraft)
+            Button("取消", role: .cancel) {}
+            Button("保存") {
+                appModel.rename(recordingID: recordingID, title: titleDraft)
+            }
         }
     }
 
@@ -294,4 +309,3 @@ struct RecordingDetailView: View {
         dismiss()
     }
 }
-

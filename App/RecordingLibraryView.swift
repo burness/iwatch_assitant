@@ -19,6 +19,16 @@ struct RecordingLibraryView: View {
             }
             .navigationTitle("腕录")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("设置")
+                }
+            }
         }
         .preferredColorScheme(.light)
         .onChange(of: scenePhase) { _, value in

@@ -85,6 +85,16 @@ final class RecordingStore: ObservableObject {
         }
     }
 
+    func deleteAll() {
+        do {
+            try fileManager.removeItem(at: recordingsDirectory)
+            try fileManager.createDirectory(at: recordingsDirectory, withIntermediateDirectories: true)
+            recordings = []
+        } catch {
+            lastError = "清空失败：\(error.localizedDescription)"
+        }
+    }
+
     func reload() {
         load()
     }
@@ -124,4 +134,3 @@ final class RecordingStore: ObservableObject {
         recordings.sort { $0.createdAt > $1.createdAt }
     }
 }
-

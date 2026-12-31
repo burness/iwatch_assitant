@@ -19,13 +19,16 @@
 		2B3BCD7519EE86559E44E1F1 /* WristNoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C7671D4D343436ECAC5AC9 /* WristNoteApp.swift */; };
 		447E4BE608D54008E72C18FE /* meeting_test.m4a in Resources */ = {isa = PBXBuildFile; fileRef = E515C58D55B85481EF110A54 /* meeting_test.m4a */; };
 		513CC2C794E417B046F5377C /* RecordingDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 264A600A643926314F93B5C1 /* RecordingDetailView.swift */; };
+		5B1278F20109BD65E63E3001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF44DDE5FF5D7C544C19D6B2 /* SettingsView.swift */; };
 		6059826243D9C11DF69F5B70 /* WatchRecordingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF4F3E15B647B5E9992E7380 /* WatchRecordingController.swift */; };
 		6C38A6635C3EFF9F10615654 /* WristNoteWatch.app in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 9AE60E45315F6981E3F1C499 /* WristNoteWatch.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		709729E465C10DCA61E4FE24 /* RecordingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2AD516894D8CFD60AA81D1 /* RecordingStore.swift */; };
 		787F4A7541A9742B7D64B903 /* RecordingProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A967B57AA65CCF1502CA77 /* RecordingProcessor.swift */; };
 		7B0520EC5CE524878E99A23C /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0ABDEA77C012665E25C87609 /* WristNoteCore */; };
 		93258ED8894DA95657C9F99D /* WristNoteTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */; };
+		963BAB5E8545C535C030D756 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67970149EF4F6A663F46CE6F /* OnboardingView.swift */; };
 		A0815141BDB1D656716AFBA2 /* TranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37561BC408A601485C85A056 /* TranscriptionService.swift */; };
+		A5168B0E67D00C1A5A17BB7E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6F5BE70DD925FAF877D2C78 /* RootView.swift */; };
 		B7E54C2CA577F6AAED3D39AB /* TranscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470E6EDBF132E5C09AEF9CC3 /* TranscriptionServiceTests.swift */; };
 		D9789ED4591B1DB9B8AEC531 /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = BE8591F8D9DD43E2B31FA022 /* WristNoteCore */; };
 		E26CD0FECC17A803B7FA7C74 /* FoundationModelsSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D8AC52438540ACA9D54700 /* FoundationModelsSummaryService.swift */; };
@@ -74,6 +77,7 @@
 		470E6EDBF132E5C09AEF9CC3 /* TranscriptionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionServiceTests.swift; sourceTree = "<group>"; };
 		4CB8466F119E62D068BDBBF7 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		63A967B57AA65CCF1502CA77 /* RecordingProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingProcessor.swift; sourceTree = "<group>"; };
+		67970149EF4F6A663F46CE6F /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		6C2AD516894D8CFD60AA81D1 /* RecordingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStore.swift; sourceTree = "<group>"; };
 		8AF81BCA54BE7EE8D47AFE24 /* WristNoteCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WristNoteCore; path = Packages/WristNoteCore; sourceTree = SOURCE_ROOT; };
 		94091BD1BA58B9DFAE0BAD91 /* RecordingLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingLibraryView.swift; sourceTree = "<group>"; };
@@ -82,6 +86,8 @@
 		AAB08A1FE3BC1DC0B89A3903 /* WatchCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCaptureView.swift; sourceTree = "<group>"; };
 		C1C7671D4D343436ECAC5AC9 /* WristNoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WristNoteApp.swift; sourceTree = "<group>"; };
 		C6F389E4FA2BE017BC1E1013 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		C6F5BE70DD925FAF877D2C78 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		CF44DDE5FF5D7C544C19D6B2 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WristNoteTheme.swift; sourceTree = "<group>"; };
 		E515C58D55B85481EF110A54 /* meeting_test.m4a */ = {isa = PBXFileReference; path = meeting_test.m4a; sourceTree = "<group>"; };
 		EF4F3E15B647B5E9992E7380 /* WatchRecordingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRecordingController.swift; sourceTree = "<group>"; };
@@ -132,9 +138,12 @@
 				4CB8466F119E62D068BDBBF7 /* AppModel.swift */,
 				275136F809AF5DDEF9E6E0B7 /* DebugRootView.swift */,
 				135EF8A525C5134B89D70004 /* Info.plist */,
+				67970149EF4F6A663F46CE6F /* OnboardingView.swift */,
 				264A600A643926314F93B5C1 /* RecordingDetailView.swift */,
 				94091BD1BA58B9DFAE0BAD91 /* RecordingLibraryView.swift */,
+				C6F5BE70DD925FAF877D2C78 /* RootView.swift */,
 				F33D07A82AD7633E5BC37D06 /* SampleData.swift */,
+				CF44DDE5FF5D7C544C19D6B2 /* SettingsView.swift */,
 				C1C7671D4D343436ECAC5AC9 /* WristNoteApp.swift */,
 				D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */,
 				6E5B9E4F993F347CFEFC8EC6 /* Services */,
@@ -339,12 +348,15 @@
 				04B51B6BC22B571C2B143B80 /* AppModel.swift in Sources */,
 				0B444782921720844F25DC80 /* DebugRootView.swift in Sources */,
 				E26CD0FECC17A803B7FA7C74 /* FoundationModelsSummaryService.swift in Sources */,
+				963BAB5E8545C535C030D756 /* OnboardingView.swift in Sources */,
 				18619B7CD58B76EE8E1979FF /* PhoneConnectivityService.swift in Sources */,
 				513CC2C794E417B046F5377C /* RecordingDetailView.swift in Sources */,
 				271108986D42F12E8F03135E /* RecordingLibraryView.swift in Sources */,
 				787F4A7541A9742B7D64B903 /* RecordingProcessor.swift in Sources */,
 				709729E465C10DCA61E4FE24 /* RecordingStore.swift in Sources */,
+				A5168B0E67D00C1A5A17BB7E /* RootView.swift in Sources */,
 				218CA8414029BDFB51F0FD52 /* SampleData.swift in Sources */,
+				5B1278F20109BD65E63E3001 /* SettingsView.swift in Sources */,
 				A0815141BDB1D656716AFBA2 /* TranscriptionService.swift in Sources */,
 				2B3BCD7519EE86559E44E1F1 /* WristNoteApp.swift in Sources */,
 				93258ED8894DA95657C9F99D /* WristNoteTheme.swift in Sources */,
