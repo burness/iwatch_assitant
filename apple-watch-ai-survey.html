@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f3efe6">
+<title>Apple Watch AI 助理 · 自填问卷</title>
+<meta name="description" content="先选一个值得做的主角时刻，再写产品设计文档。Apple Watch AI 助理的方向思考与自填问卷。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23191b18'/%3E%3Cpath d='M18 22v20M24 18v28M30 26v12M42 20l-6 24M40 20l8 24' fill='none' stroke='%23c9f06a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f3efe6;
+    --paper: #fffdf8;
+    --ink: #191b18;
+    --ink-soft: #3f433c;
+    --muted: #66695f;
+    --line: #ddd7c8;
+    --line-strong: #c7bfae;
+    --accent: #e4502a;
+    --accent-ink: #8f2f15;
+    --accent-soft: #fbe5d7;
+    --lime: #c9f06a;
+    --blue: #355ee8;
+    --shadow: 0 2px 0 rgba(0,0,0,.02), 0 24px 50px -34px rgba(25,27,24,.5);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-display: "New York", "Iowan Old Style", "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+    --font-mono: "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 112px; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 620px at 92% -120px, rgba(228,80,42,.14), transparent 65%),
+      radial-gradient(800px 500px at -10% 32%, rgba(201,240,106,.16), transparent 60%),
+      var(--bg);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--lime); color: var(--ink); }
+  a { color: inherit; text-decoration-thickness: .07em; text-underline-offset: .18em; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  .wrap { width: min(1100px, calc(100% - 48px)); margin-inline: auto; }
+  .survey-wrap { width: min(940px, calc(100% - 48px)); }
+  .sr-only {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+  }
+  .skip-link {
+    position: fixed; left: 14px; top: -70px; z-index: 200;
+    padding: 9px 14px; background: var(--ink); color: #fff;
+    border-radius: 10px; font-size: 13px; text-decoration: none;
+    transition: top .15s ease;
+  }
+  .skip-link:focus { top: 14px; }
+  :focus-visible { outline: 3px solid rgba(53,94,232,.65); outline-offset: 2px; }
+
+  /* ---------- topbar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 80;
+    background: rgba(243,239,230,.86);
+    border-bottom: 1px solid rgba(199,191,174,.7);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+    backdrop-filter: blur(18px) saturate(1.35);
+  }
+  .topbar-inner { display: flex; align-items: center; gap: 18px; min-height: 60px; }
+  .brand { display: inline-flex; align-items: center; gap: 9px; flex: none; text-decoration: none; }
+  .brand-mark {
+    display: inline-grid; place-items: center;
+    width: 30px; height: 30px; border-radius: 10px;
+    background: var(--ink); color: var(--lime);
+    font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+    letter-spacing: -.08em;
+  }
+  .brand-name { font-size: 13.5px; font-weight: 720; letter-spacing: -.01em; white-space: nowrap; }
+  .brand-name span { font-weight: 500; color: var(--muted); }
+  .progress-wrap { flex: 1; max-width: 390px; min-width: 130px; display: grid; gap: 5px; }
+  .progress-track { height: 5px; border-radius: 999px; background: rgba(25,27,24,.11); overflow: hidden; }
+  .progress-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), #ef8a4c); transition: width .28s ease; }
+  .progress-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+  .save-status { white-space: nowrap; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+  .save-status.saving { color: var(--accent-ink); }
+  .top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; padding: 0 16px;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    background: var(--paper); color: var(--ink);
+    font-size: 13px; font-weight: 680; line-height: 1;
+    text-decoration: none; white-space: nowrap;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease, color .16s ease;
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--ink); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--ink); color: #f8f5ed; border-color: var(--ink); }
+  .btn.primary:hover { background: #30352e; border-color: #30352e; }
+  .btn.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.accent:hover { background: #c9401e; border-color: #c9401e; }
+  .btn.ghost { background: transparent; }
+  .btn.small { min-height: 32px; padding: 0 13px; font-size: 12px; }
+  .btn.big { min-height: 48px; padding: 0 22px; font-size: 14px; }
+  .btn.danger { color: #ffc0ae; border-color: rgba(255,192,174,.32); }
+  .btn.danger:hover { color: #fff; border-color: rgba(255,192,174,.8); }
+  .btn .arrow { font-size: 16px; line-height: 1; transform: translateY(-1px); }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, .7fr); gap: 54px; align-items: center; padding: 66px 0 46px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 11px; font-weight: 720; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(228,80,42,.13); }
+  h1 {
+    margin: 22px 0 22px;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.8vw, 4.55rem);
+    font-weight: 600; line-height: .98; letter-spacing: -.055em;
+    text-wrap: balance;
+  }
+  h1 em { color: var(--accent); font-style: italic; font-weight: 500; }
+  .h1-line { display: block; white-space: nowrap; }
+  .hero-lead { max-width: 640px; margin: 0; color: var(--ink-soft); font-size: clamp(16px, 1.8vw, 18.5px); line-height: 1.75; text-wrap: pretty; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 27px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; max-width: 650px; }
+  .stats li { flex: 1 1 122px; padding: 11px 14px 10px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,253,248,.5); }
+  .stats b { display: block; font-family: var(--font-display); font-size: 26px; line-height: 1.05; font-weight: 600; letter-spacing: -.03em; }
+  .stats span { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+  .hero-art { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 472px; isolation: isolate; }
+  .hero-art::before {
+    content: ""; position: absolute; z-index: -1; width: min(330px, 100%); aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle at 44% 38%, #ffb48e, #e4502a 56%, transparent 72%);
+    opacity: .38; filter: blur(18px);
+  }
+  .watch { position: relative; width: 228px; height: 402px; transform: rotate(-3.5deg); filter: drop-shadow(0 42px 30px rgba(25,27,24,.3)); }
+  .watch-band { position: absolute; left: 50%; width: 150px; z-index: 0; transform: translateX(-50%); border: 1px solid #323a34; background: repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 2px, transparent 2px 8px), linear-gradient(100deg, #252e29, #0f1411 45%, #1e2621 85%); }
+  .watch-band-top { top: 0; height: 135px; border-radius: 46px 46px 25px 25px; }
+  .watch-band-bottom { bottom: 0; height: 130px; border-radius: 25px 25px 46px 46px; }
+  .watch-body {
+    position: absolute; z-index: 2; top: 75px; left: 0; width: 228px; height: 263px;
+    padding: 12px; border-radius: 64px;
+    background: linear-gradient(145deg, #535e56 0%, #1e2621 30%, #111512 63%, #323b35 100%);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.3), inset 0 -1px 1px rgba(0,0,0,.55);
+  }
+  .watch-crown { position: absolute; z-index: 3; right: -7px; top: 164px; width: 13px; height: 39px; border-radius: 5px 10px 10px 5px; background: repeating-linear-gradient(0deg, #5c655d 0 2px, #202622 2px 5px); border-right: 1px solid #3e4740; }
+  .watch-screen {
+    height: 100%; border-radius: 52px; overflow: hidden;
+    display: flex; flex-direction: column;
+    padding: 25px 20px 19px;
+    color: #f9f5e9;
+    background:
+      radial-gradient(120% 80% at 85% 0%, rgba(201,240,106,.24), transparent 50%),
+      radial-gradient(80% 64% at 0% 100%, rgba(228,80,42,.22), transparent 55%),
+      #0d1310;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .watch-topline { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 12px; color: rgba(255,255,255,.8); }
+  .watch-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 3px rgba(201,240,106,.14); }
+  .watch-chip { align-self: flex-start; margin-top: 18px; padding: 5px 8px; border: 1px solid rgba(201,240,106,.45); border-radius: 999px; color: var(--lime); font-size: 10px; font-weight: 650; letter-spacing: .02em; }
+  .watch-headline { margin-top: 10px; font-family: var(--font-display); font-size: 26px; line-height: 1.12; letter-spacing: -.04em; font-weight: 600; }
+  .watch-meta { margin-top: 9px; font-size: 11.5px; color: rgba(255,255,255,.64); }
+  .watch-button { margin-top: auto; align-self: flex-start; padding: 8px 18px; border-radius: 999px; background: var(--lime); color: #111610; font-size: 12px; font-weight: 750; }
+  .art-caption { margin: 12px 0 0; font-size: 11.5px; color: var(--muted); text-align: center; }
+
+  /* ---------- sections ---------- */
+  .section { padding-top: 58px; }
+  .section-head h2, .survey-intro h2, .action-panel h2 {
+    margin: 0; font-family: var(--font-display); font-weight: 600; letter-spacing: -.035em; line-height: 1.1; text-wrap: balance;
+  }
+  .section-head h2 { font-size: clamp(2.15rem, 4.3vw, 3.45rem); }
+  .eyebrow { margin: 0 0 11px; color: var(--accent-ink); font-size: 11px; font-weight: 760; letter-spacing: .13em; text-transform: uppercase; }
+  .section-lede { max-width: 690px; margin: 15px 0 0; color: var(--muted); font-size: 15px; line-height: 1.75; }
+  .dir-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px; margin-top: 26px; }
+  .dir-card { display: flex; flex-direction: column; min-height: 237px; padding: 17px 15px 15px; border: 1px solid var(--line); border-radius: 19px; background: rgba(255,253,248,.76); }
+  .dir-card:hover { border-color: var(--line-strong); }
+  .dir-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dir-code { font-family: var(--font-mono); font-size: 11px; font-weight: 760; letter-spacing: .04em; color: var(--accent-ink); }
+  .dir-tag { font-size: 10px; color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
+  .dir-card h3 { margin: 19px 0 9px; font-size: 17.5px; line-height: 1.3; letter-spacing: -.025em; font-weight: 690; }
+  .dir-line { flex: 1; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .dir-fit { margin: 16px 0 0; padding-top: 11px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 11px; line-height: 1.45; }
+  .verdict { display: flex; gap: 20px; align-items: baseline; margin-top: 14px; padding: 18px 21px; border-radius: 18px; background: var(--ink); color: #f3efe4; }
+  .verdict-tag { flex: none; color: var(--lime); font-size: 10.5px; font-weight: 760; letter-spacing: .09em; text-transform: uppercase; }
+  .verdict p { margin: 0; font-size: 13.5px; line-height: 1.65; }
+  .verdict strong { color: var(--lime); font-weight: 700; }
+  details.platform { margin-top: 18px; padding: 0 20px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255,253,248,.48); }
+  details.platform summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 0; cursor: pointer; list-style: none; font-size: 13.5px; font-weight: 680; }
+  details.platform summary::-webkit-details-marker { display: none; }
+  details.platform summary::after { content: "＋"; color: var(--accent-ink); font-size: 17px; font-weight: 500; line-height: 1; }
+  details.platform[open] summary::after { content: "－"; }
+  .platform-body { padding: 0 0 18px; color: var(--muted); font-size: 13.3px; line-height: 1.72; }
+  .platform-body ul { margin: 0; padding-left: 19px; }
+  .platform-body li + li { margin-top: 8px; }
+  .platform-body a { color: var(--ink-soft); }
+  .source-note { margin: 14px 0 0; color: var(--muted); font-size: 11px; }
+  .md-link { display: inline-block; margin-top: 16px; font-size: 13px; font-weight: 650; }
+
+  /* ---------- survey intro ---------- */
+  .survey-intro { padding-top: 86px; }
+  .survey-intro::before { content: ""; display: block; width: 100%; height: 1px; margin-bottom: 46px; background: var(--line-strong); }
+  .survey-intro-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(290px, .75fr); gap: 42px; align-items: end; }
+  .survey-intro h2 { font-size: clamp(2.25rem, 4.7vw, 3.75rem); }
+  .survey-intro p.intro-copy { max-width: 600px; margin: 18px 0 0; color: var(--ink-soft); font-size: 15px; line-height: 1.75; }
+  .quick-box { padding: 21px 22px 20px; border-radius: 22px; background: #1a1f1b; color: #f3efe4; box-shadow: var(--shadow); }
+  .quick-box .eyebrow { margin-bottom: 7px; color: var(--lime); }
+  .quick-box h3 { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 680; }
+  .quick-box p { margin: 8px 0 0; color: rgba(243,239,228,.62); font-size: 12px; line-height: 1.55; }
+  .quick-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 13px 0 0; }
+  .quick-links a { display: inline-grid; place-items: center; min-width: 35px; min-height: 29px; padding: 0 9px; border: 1px solid rgba(255,255,255,.19); border-radius: 999px; color: #f7f2e6; font-family: var(--font-mono); font-size: 11px; text-decoration: none; transition: background .15s ease, color .15s ease; }
+  .quick-links a:hover { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+  .local-note { display: flex; align-items: flex-start; gap: 9px; margin: 19px 0 0; color: var(--muted); font-size: 12px; }
+  .local-note::before { content: "●"; flex: none; color: #648526; font-size: 9px; line-height: 1.65; }
+  .restore-notice { margin: 16px 0 0; padding: 10px 13px; border: 1px solid #c7d7a2; border-radius: 11px; background: rgba(201,240,106,.16); color: #405126; font-size: 12.5px; }
+  .part-nav { display: flex; gap: 6px; overflow-x: auto; margin-top: 34px; padding-bottom: 8px; scrollbar-width: none; }
+  .part-nav::-webkit-scrollbar { display: none; }
+  .part-nav a { display: inline-flex; align-items: baseline; gap: 6px; flex: none; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,253,248,.5); font-size: 12px; text-decoration: none; color: var(--muted); }
+  .part-nav a b { font-family: var(--font-mono); font-size: 10px; color: var(--accent-ink); }
+  .part-nav a:hover { border-color: var(--ink); color: var(--ink); }
+  #survey { padding-bottom: 10px; }
+  .form-section { padding-top: 52px; }
+  .part-head { display: flex; align-items: flex-start; gap: 19px; margin-bottom: 18px; }
+  .part-no { flex: none; min-width: 49px; font-family: var(--font-display); color: var(--accent); font-size: 47px; line-height: .95; letter-spacing: -.06em; }
+  .part-head h2 { margin: 0; font-family: var(--font-display); font-size: 31px; line-height: 1.15; font-weight: 600; letter-spacing: -.035em; }
+  .part-head .eyebrow { margin-bottom: 7px; }
+  .part-desc { margin: 7px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .questions { display: grid; gap: 13px; }
+  .question { padding: 22px 25px 25px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: 0 14px 32px -30px rgba(25,27,24,.45); }
+  .question:target { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(228,80,42,.11); }
+  .q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-height: 23px; margin-bottom: 9px; }
+  .q-id { display: inline-block; padding: 3px 7px; border-radius: 7px; background: var(--ink); color: #fff; font-family: var(--font-mono); font-size: 11px; font-weight: 700; line-height: 1.3; letter-spacing: .02em; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 720; line-height: 1.5; }
+  .badge.core { background: var(--lime); color: #1e2b0d; }
+  .badge.optional { border: 1px solid var(--line); color: var(--muted); }
+  .count-note { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .count-note.at-max { color: var(--accent-ink); font-weight: 700; }
+  .q-title { margin: 0; font-size: 18.5px; font-weight: 690; line-height: 1.48; letter-spacing: -.015em; text-wrap: pretty; }
+  .q-help { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .q-body { margin-top: 16px; }
+  .field-stack { display: grid; gap: 15px; min-width: 0; }
+  .choice-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .field-legend { display: block; margin-bottom: 8px; font-size: 12.5px; font-weight: 680; line-height: 1.45; color: var(--ink-soft); }
+  .choice-list { display: grid; gap: 7px; }
+  .choice-list.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .choice { display: flex; align-items: flex-start; gap: 10px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.25); cursor: pointer; font-size: 13.2px; line-height: 1.48; transition: border-color .14s ease, background .14s ease; }
+  .choice:hover { border-color: var(--line-strong); background: #f8f2e7; }
+  .choice:has(input:checked) { border-color: rgba(228,80,42,.52); background: var(--accent-soft); }
+  .choice input { flex: none; width: 15px; height: 15px; margin: 3px 0 0; accent-color: var(--accent); }
+  .choice-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .choice-title { font-weight: 560; }
+  .choice-note { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+  .other-row { max-width: 540px; margin-top: 7px; }
+  .text-input, .select, textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 12px; background: #fffdf9; padding: 10px 12px; font-size: 13.5px; line-height: 1.55; }
+  .text-input::placeholder, textarea::placeholder { color: #999b91; opacity: 1; }
+  .text-input:focus, .select:focus, textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(228,80,42,.13); }
+  textarea { display: block; min-height: 75px; resize: vertical; field-sizing: content; max-height: 360px; }
+  .field-block { display: grid; gap: 7px; min-width: 0; }
+  .field-block .field-legend { margin-bottom: 0; }
+  .select-wrap { position: relative; }
+  .select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer; }
+  .select-wrap::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+  .matrix-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: #fffdf9; -webkit-overflow-scrolling: touch; }
+  .matrix-hint { display: none; margin: 0 0 6px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .matrix { width: 100%; min-width: 610px; border-collapse: collapse; font-size: 12px; line-height: 1.35; }
+  .matrix th, .matrix td { padding: 9px 10px; }
+  .matrix thead th { border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: 11px; font-weight: 650; text-align: center; white-space: nowrap; }
+  .matrix thead th:first-child, .matrix tbody th { text-align: left; }
+  .matrix tbody th { position: sticky; left: 0; z-index: 1; width: 44%; background: #fffdf9; color: var(--ink-soft); font-size: 12px; font-weight: 520; line-height: 1.45; }
+  .matrix tbody tr + tr th, .matrix tbody tr + tr td { border-top: 1px solid var(--line); }
+  .matrix td { text-align: center; border-left: 1px solid var(--line); }
+  .matrix td:has(input:checked) { background: var(--accent-soft); }
+  .matrix-cell { display: inline-grid; place-items: center; width: 30px; height: 26px; cursor: pointer; }
+  .matrix-cell input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .field-suffix { color: var(--muted); font-size: 11px; }
+
+  /* ---------- action panel / footer ---------- */
+  .action-panel { position: relative; overflow: hidden; margin-top: 55px; padding: 31px 34px 30px; border-radius: 27px; background: #191e1a; color: #f4efe4; box-shadow: var(--shadow); }
+  .action-panel::after { content: ""; position: absolute; right: -80px; top: -140px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(201,240,106,.22), transparent 67%); pointer-events: none; }
+  .action-panel .eyebrow { margin-bottom: 7px; color: var(--lime); }
+  .action-panel h2 { font-size: clamp(1.8rem, 3.4vw, 2.5rem); }
+  .action-panel .completion-note { margin: 12px 0 0; color: rgba(244,239,228,.66); font-size: 13px; }
+  .action-buttons { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 23px; position: relative; z-index: 1; }
+  .action-panel .btn { background: transparent; color: #f4efe4; border-color: rgba(255,255,255,.22); }
+  .action-panel .btn:hover { border-color: #fff; }
+  .action-panel .btn.primary { background: var(--lime); color: #191e1a; border-color: var(--lime); }
+  .action-panel .btn.primary:hover { background: #dcff8a; border-color: #dcff8a; }
+  .action-panel .fineprint { margin: 20px 0 0; color: rgba(244,239,228,.45); font-size: 11.5px; line-height: 1.65; }
+  .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding: 30px 0 46px; color: var(--muted); font-size: 11.5px; }
+  .site-footer p { margin: 0; }
+  .site-footer a { color: var(--ink-soft); }
+
+  /* ---------- toast ---------- */
+  .toast { position: fixed; left: 50%; bottom: 25px; z-index: 300; max-width: min(560px, calc(100% - 32px)); padding: 11px 17px; border-radius: 999px; background: #1a1f1b; color: #fff; box-shadow: 0 20px 48px -20px rgba(0,0,0,.56); font-size: 12.5px; line-height: 1.4; text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, 16px); transition: opacity .18s ease, transform .18s ease; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: #7c2c1c; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1040px) {
+    .dir-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .dir-card { min-height: 205px; }
+  }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 44px; }
+    .hero-art { min-height: 400px; order: 2; }
+    .hero-copy { order: 1; }
+    .survey-intro-grid { grid-template-columns: 1fr; gap: 25px; }
+  }
+  @media (max-width: 720px) {
+    .wrap, .survey-wrap { width: calc(100% - 28px); }
+    .topbar-inner { gap: 10px; min-height: 55px; }
+    .brand-name span { display: none; }
+    .top-actions { display: none; }
+    .progress-wrap { max-width: none; }
+    .hero { padding-top: 38px; padding-bottom: 26px; }
+    h1 { font-size: clamp(2rem, 9vw, 3.7rem); }
+    .hero-art { min-height: 365px; }
+    .watch { transform: rotate(-3deg) scale(.86); }
+    .dir-grid { grid-template-columns: 1fr 1fr; }
+    .dir-card { min-height: 210px; }
+    .verdict { flex-direction: column; gap: 7px; }
+    .section { padding-top: 40px; }
+    .survey-intro { padding-top: 64px; }
+    .survey-intro::before { margin-bottom: 33px; }
+    .question { padding: 18px 16px 20px; border-radius: 18px; }
+    .q-title { font-size: 17.5px; }
+    .part-head { gap: 11px; }
+    .part-no { min-width: 37px; font-size: 36px; }
+    .part-head h2 { font-size: 25px; }
+    .choice-list.grid { grid-template-columns: 1fr; }
+    .matrix-hint { display: block; }
+    .action-panel { padding: 25px 19px 24px; border-radius: 21px; }
+    .action-panel .btn { flex: 1 1 auto; }
+  }
+  @media (max-width: 460px) {
+    .dir-grid { grid-template-columns: 1fr; }
+    .dir-card { min-height: auto; }
+    .dir-line { flex: none; }
+    .stats li { flex-basis: calc(50% - 4px); }
+    .brand-name { display: none; }
+    .topbar-inner { gap: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+  }
+  @media print {
+    .topbar, .hero-art, .top-actions, .action-buttons, .toast, .quick-box, .part-nav, .skip-link { display: none !important; }
+    body { background: #fff; }
+    .wrap, .survey-wrap { width: 100%; }
+    .question { box-shadow: none; break-inside: avoid; }
+    details.platform { break-inside: avoid; }
+    textarea { field-sizing: content; max-height: none; }
+  }
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#survey">跳到问卷</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top" aria-label="回到页面顶部">
+      <span class="brand-mark">W</span>
+      <span class="brand-name">Wrist AI <span>/ 产品定义</span></span>
+    </a>
+    <div class="progress-wrap">
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-meta">
+        <span id="progressText">必答 0 / 29</span>
+        <span class="save-status" id="saveStatus">回答只保存在本机</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn small ghost" type="button" data-action="copy">复制 Markdown</button>
+      <button class="btn small primary" type="button" data-action="export-md">导出 Markdown</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <div class="kicker">Apple Watch AI 助理 · 产品定义第 0 步 · 2026.12</div>
+      <h1 id="hero-title"><span class="h1-line">先给手腕上的 AI，</span><em class="h1-line">一个值得做的时刻。</em></h1>
+      <p class="hero-lead">手表不是一块更小的手机屏幕。它最适合在你正需要的那一刻，收下一句话、给出一个结论，或者直接办完一件事。先看 5 个方向，再用一份问卷把自己的选择说清楚。</p>
+      <div class="hero-actions">
+        <a class="btn accent big" href="#q-A1">开始回答 <span class="arrow" aria-hidden="true">↓</span></a>
+        <a class="btn ghost big" href="#directions">先看 5 个方向</a>
+      </div>
+      <ul class="stats" aria-label="问卷概况">
+        <li><b>5</b><span>个候选方向</span></li>
+        <li><b>8</b><span>道核心题</span></li>
+        <li><b>10–15</b><span>分钟</span></li>
+        <li><b>0</b><span>字节上传</span></li>
+      </ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="watch">
+        <div class="watch-band watch-band-top"></div>
+        <div class="watch-band watch-band-bottom"></div>
+        <div class="watch-body">
+          <div class="watch-screen">
+            <div class="watch-topline"><span>9:41</span><span class="watch-dot"></span></div>
+            <div class="watch-chip">出门前 · 3 分钟</div>
+            <div class="watch-headline">现在走，<br>刚好来得及。</div>
+            <div class="watch-meta">地铁 09:18 · 带伞</div>
+            <div class="watch-button">出发</div>
+          </div>
+        </div>
+        <div class="watch-crown"></div>
+      </div>
+      <p class="art-caption">如果做 D1，出门前 30 秒可能是这样。</p>
+    </div>
+  </section>
+
+  <section class="wrap section" id="directions" aria-labelledby="directions-title">
+    <div class="section-head">
+      <p class="eyebrow">01 / 先看牌面</p>
+      <h2 id="directions-title">五个方向，不是五个功能。</h2>
+      <p class="section-lede">它们代表五种不同的主战场。最后你只能选一个主角时刻；其余的先留在牌桌上。</p>
+    </div>
+    <div class="dir-grid" id="dirGrid"></div>
+    <div class="verdict">
+      <span class="verdict-tag">我的下注，不是答案</span>
+      <p>想最快验证，先做 <strong>D2</strong>；想做有辨识度的小产品，看 <strong>D4</strong>；想做每天会打开的入口，是 <strong>D1</strong>。D5 更适合当执行层，D3 正面撞 Apple。</p>
+    </div>
+    <details class="platform">
+      <summary>为什么是这些方向？先看 5 条平台事实</summary>
+      <div class="platform-body">
+        <ul>
+          <li><strong>通用问答已被系统占住，但并非处处可用。</strong> watchOS 27 的 Siri AI 已能理解个人情境、执行 App 动作、感知屏幕内容并调用世界知识；但截至 2026 年 12 月，它不在中国大陆和欧盟提供，且地区、语言、机型有差异。<a href="https://support.apple.com/en-us/149077" target="_blank" rel="noreferrer">Apple：watchOS 27 更新</a></li>
+          <li><strong>没有 iOS 式的长时间后台。</strong> watchOS App 会被挂起；后台音频、定位、体能训练各有条件。不要把「全天监听 + 持续推理」当默认方案，应靠 complication、Smart Stack、通知、App Intents 或用户主动打开触发。<a href="https://developer.apple.com/videos/play/wwdc2026/8014/" target="_blank" rel="noreferrer">WWDC26 watchOS Group Lab</a> · <a href="https://developer.apple.com/documentation/watchkit/enabling-background-sessions" target="_blank" rel="noreferrer">Enabling Background Sessions</a></li>
+          <li><strong>表盘与系统入口很重要。</strong> WidgetKit 可以进入表盘 complication 和 Smart Stack；App Intents 可以把动作接入 Siri 和快捷指令。第三方 App 不能替换 Siri，也不能自定义唤醒词。<a href="https://developer.apple.com/documentation/WidgetKit/Creating-accessory-widgets-and-watch-complications" target="_blank" rel="noreferrer">WidgetKit 文档</a> · <a href="https://developer.apple.com/documentation/watchos-apps" target="_blank" rel="noreferrer">watchOS apps</a></li>
+          <li><strong>语音要自己解决一段路。</strong> watchOS SDK 没有 iOS 同款语音识别框架。语音入口主要靠系统听写，或手表录音后交 iPhone / 服务端转写。<a href="https://developer.apple.com/documentation/speech/sfspeechrecognizer" target="_blank" rel="noreferrer">SFSpeechRecognizer 文档</a> 所以要先验证延迟、断网与转写错误。</li>
+          <li><strong>训练中可以后台运行，但健康数据有门槛。</strong> 体能训练会话能让 App 持续运行，HealthKit 则要逐项授权。实时健康场景技术上可行，但信任、准确性和电量成本都很高。<a href="https://developer.apple.com/documentation/healthkit/running-workout-sessions" target="_blank" rel="noreferrer">Running workout sessions</a></li>
+        </ul>
+        <p class="source-note">以上为 2026 年 12 月公开信息，做原型前请按你的目标系统版本、机型与地区复核。</p>
+        <p class="source-note">另：截至 2026 年 12 月，国行 Apple 智能的首批 iPhone 功能已上线，但不包含 Siri AI 及 WWDC 2026 的下一代功能。<a href="https://www.apple.com.cn/newsroom/2026/10/apple-intelligence-features-are-coming-to-users-in-china/" target="_blank" rel="noreferrer">Apple 中国新闻稿</a></p>
+      </div>
+    </details>
+    <a class="md-link" href="./apple-watch-ai-directions-and-survey.md">看完整推理与问卷全文（Markdown） ↗</a>
+  </section>
+
+  <section class="wrap survey-intro" id="survey-start" aria-labelledby="survey-title">
+    <div class="survey-intro-grid">
+      <div>
+        <p class="eyebrow">02 / 轮到你拍板</p>
+        <h2 id="survey-title">现在，<br>把选择说清楚。</h2>
+        <p class="intro-copy">请用第一人称回答。没有标准答案；不确定就写不确定。你的判断会决定产品设计文档的主线、范围和放弃项。</p>
+        <p class="local-note" id="localNote">所有回答只保存在当前浏览器的本机存储里，不会上传；要发给我的请用「导出 Markdown」。</p>
+        <p class="restore-notice" id="restoreNotice" hidden></p>
+      </div>
+      <aside class="quick-box" aria-label="时间不够时的核心题">
+        <p class="eyebrow">时间不够？</p>
+        <h3>先答这 8 道核心题。</h3>
+        <div class="quick-links">
+          <a href="#q-A1">A1</a><a href="#q-A2">A2</a><a href="#q-B2">B2</a><a href="#q-B5">B5</a>
+          <a href="#q-C1">C1</a><a href="#q-C4">C4</a><a href="#q-E3">E3</a><a href="#q-F5">F5</a>
+        </div>
+        <p>其余不确定的，我会列为「待确认假设」，不会替你决定。</p>
+      </aside>
+    </div>
+  </section>
+
+  <nav class="wrap survey-wrap part-nav" aria-label="问卷部分">
+    <a href="#part-a"><b>A</b> 你想做成什么</a>
+    <a href="#part-b"><b>B</b> 用户与主角时刻</a>
+    <a href="#part-c"><b>C</b> 方向选择</a>
+    <a href="#part-d"><b>D</b> 体验取舍</a>
+    <a href="#part-e"><b>E</b> 数据与边界</a>
+    <a href="#part-f"><b>F</b> 落地与验证</a>
+  </nav>
+
+  <form class="wrap survey-wrap" id="survey" novalidate></form>
+
+  <section class="wrap survey-wrap action-panel" aria-labelledby="finish-title">
+    <p class="eyebrow">FINISH / 收卷</p>
+    <h2 id="finish-title">填完，<br>把答案发给我。</h2>
+    <p class="completion-note" id="completionNote">还有 29 道必答题没填。可以先导出，未答的会标成「未答」。</p>
+    <div class="action-buttons">
+      <button class="btn primary big" type="button" data-action="export-md">导出 Markdown</button>
+      <button class="btn" type="button" data-action="export-json">导出 JSON</button>
+      <button class="btn" type="button" data-action="copy">复制 Markdown</button>
+      <button class="btn" type="button" data-action="import">导入 JSON</button>
+      <button class="btn danger" type="button" data-action="clear">清空回答</button>
+    </div>
+    <p class="fineprint">导出的文件默认保存到浏览器的「下载」文件夹（macOS 上通常是「访达 → 下载」；Chrome 可按 ⌘⇧J 打开下载列表）。找不到文件时，也可以点「复制 Markdown」直接粘贴到对话。JSON 用来备份 / 恢复你的回答；内容不会离开本机。</p>
+  </section>
+
+  <footer class="wrap site-footer">
+    <p>Apple Watch AI 助理 · 方向思考 × 自填问卷 · v0.1 · 2026-12-31</p>
+    <p><a href="./apple-watch-ai-directions-and-survey.md">完整方向文档</a> · <a href="./apple-watch-ai-product-design-v0.1.md">产品设计文档 v0.1</a> · 本页无第三方依赖，无网络请求</p>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+
+const OTHER = { t: "其他", isOther: true };
+const MOMENT_ROWS = [
+  "出门前 / 通勤路上",
+  "会前 / 见人前 / 刚见完人",
+  "运动 / 训练中",
+  "突然想到一件事，想马上记下",
+  "工作学习被分心，需要拉回专注",
+  "睡前 / 早上刚醒的规划与回顾",
+  "腾不开手时（做饭、带娃、搬东西…）"
+];
+
+const SECTION_DEFS = [
+  { letter: "A", title: "你想做成什么", desc: "先确定你要的是个人工具、小产品，还是一次技术探索。目标不同，后面的标准也不同。" },
+  { letter: "B", title: "用户与主角时刻", desc: "把「谁会需要」落到一个真实发生过的时刻，而不是一个好听的概念。" },
+  { letter: "C", title: "方向选择", desc: "看完方向后，给出你的第一选择，并补完一句产品概念。" },
+  { letter: "D", title: "体验取舍", desc: "这些取舍会直接决定主界面长什么样，以及什么时候该闭嘴。" },
+  { letter: "E", title: "数据、记忆与边界", desc: "先谈边界，再谈能力。这里没有标准答案，只有你的底线。" },
+  { letter: "F", title: "落地与验证", desc: "最后是落地：形态、发布、收费，以及什么算成功、什么算失败。" }
+];
+
+const directions = [
+  { code: "D1", name: "情境决策副驾", tag: "高频日常", line: "把日历、位置、天气和路线，变成一个现在就能做的决定。", fit: "出门前 · 通勤 · 会前" },
+  { code: "D2", name: "闪念捕手", tag: "最快验证", line: "想到就说；5–30 秒的口述，自动变成待办、提醒或笔记。", fit: "双手正忙 · 刚开完会" },
+  { code: "D3", name: "腕上教练", tag: "数据护城河", line: "把心率、配速和训练计划，变成此刻的一句指导。", fit: "训练中 · 训练后复盘" },
+  { code: "D4", name: "社交记忆副驾", tag: "最有辨识度", line: "见面前 30 秒给你一张记忆卡，见完 30 秒记下承诺。", fit: "外部会议 · 客户拜访" },
+  { code: "D5", name: "行动代理", tag: "行动层", line: "一句话，把「下班了」这类状态切换背后的一串事办完。", fit: "状态切换 · 固定流程" }
+];
+
+const DIRECTION_OPTIONS = directions.map(d => d.code + " · " + d.name);
+
+const questions = [
+  {
+    id: "A1", section: "A", core: true, required: true,
+    title: "这个项目对你来说更像什么？",
+    help: "先确定你要的是个人工具、小产品，还是一次技术探索；后面的标准会不同。",
+    fields: [{
+      name: "A1", type: "radio", other: true, options: [
+        { t: "先做一个自己天天用的个人工具", n: "先解决自己的问题，是否发布以后再说" },
+        { t: "小范围验证的 Side Project", n: "准备发给 10–100 人" },
+        { t: "想认真做成的商业产品", n: "会认真评估留存、付费和上架" },
+        { t: "技术 / 作品集探索", n: "不一定做成产品" },
+        OTHER
+      ]
+    }]
+  },
+  {
+    id: "A2", section: "A", core: true, required: true,
+    title: "6 个月后，什么结果会让你觉得它「做成了」？",
+    help: "请写得可以判断，例如「我每周至少 4 天用它」「有 50 个陌生人连续 4 周回来用」。",
+    fields: [{ name: "A2", type: "textarea", rows: 3, placeholder: "例：我每周至少 4 天用它；有 50 个陌生人连续 4 周回来用。" }]
+  },
+  {
+    id: "A3", section: "A", required: true,
+    title: "你手里有什么资源？",
+    help: "不用写得很精确，选最接近的。",
+    need: ["A3.roles", "A3.hours", "A3.budget", "A3.exp"],
+    fields: [
+      { name: "A3.roles", type: "checkboxes", label: "你能承担的角色（可多选）", other: true, options: ["产品", "设计", "iOS / watchOS 开发", "后端", "AI / Prompt", "增长", "资金", OTHER] },
+      { name: "A3.hours", type: "select", label: "每周可投入时间", options: ["少于 3 小时", "3–8 小时", "8–20 小时", "20 小时以上"] },
+      { name: "A3.budget", type: "select", label: "首期可接受预算", options: ["0（只用免费额度）", "≤ ¥500", "≤ ¥2,000", "≤ ¥10,000", "＞ ¥10,000", "不确定"] },
+      { name: "A3.exp", type: "select", label: "iOS / watchOS 开发经验", options: ["没有", "玩过", "可以独立开发", "有合作的人"] }
+    ]
+  },
+  {
+    id: "A4", section: "A", required: true,
+    title: "有哪些硬约束？",
+    help: "可多选。如果有互相冲突的选项，写文档时我会再来和你对齐。",
+    fields: [{
+      name: "A4", type: "checkboxes", other: true, options: [
+        "首版 ≤ 4 周", "首版 ≤ 8 周", "首版 ≤ 3 个月",
+        "仅自用，不打算上架", "必须能上 App Store",
+        "尽量不依赖 iPhone，手表可独立使用", "必须支持中文和大陆网络环境",
+        "音频 / 个人数据不能上传第三方云", "不想花超过 ¥500 试错",
+        "没有硬约束", OTHER
+      ]
+    }]
+  },
+
+  {
+    id: "B1", section: "B", required: true,
+    title: "首批用户是谁？",
+    help: "别写「所有人」。如果是一类人，请写清职业、生活状态或一个高频时刻。",
+    need: ["B1.type"],
+    fields: [
+      { name: "B1.type", type: "radio", label: "更接近哪一种", other: true, options: [
+        "主要就是我自己",
+        { t: "一类我很熟悉的人", n: "请在下方的补充框里写具体一点" },
+        "泛 Apple Watch 用户", "还没想清楚", OTHER
+      ] },
+      { name: "B1.who", type: "text", label: "如果选「一类人」，具体是哪种人？", placeholder: "例：每周 5 场以上外部会议的 B2B 销售" }
+    ]
+  },
+  {
+    id: "B2", section: "B", core: true, required: true,
+    title: "请写下 3 个真实发生过的「抬腕时刻」。",
+    help: "每个时刻尽量写清：何时 + 在哪 + 正在做什么 + 当时想要什么 + 现在怎么解决。",
+    need: ["B2.1", "B2.2", "B2.3"],
+    fields: [
+      { name: "B2.1", type: "textarea", label: "时刻 1", rows: 2, placeholder: "例：上周三 18:40，在地铁上，刚开完会；想记下明天要发的报价单；现在用手机备忘录。" },
+      { name: "B2.2", type: "textarea", label: "时刻 2", rows: 2, placeholder: "例：……" },
+      { name: "B2.3", type: "textarea", label: "时刻 3", rows: 2, placeholder: "例：……" }
+    ]
+  },
+  {
+    id: "B3", section: "B", required: true,
+    title: "从上面选最痛的一个。用户现在从头到尾怎么解决？哪一步最烦、最慢或最容易忘？",
+    help: "越具体越好。这个答案会决定体验流程里最需要省掉的是哪一步。",
+    fields: [{ name: "B3", type: "textarea", rows: 3, placeholder: "例：先掏手机 → 打开日历 → 翻聊天记录 → 记下时间；最烦的是每次开完会都要重做一遍。" }]
+  },
+  {
+    id: "B4", section: "B", required: true,
+    title: "过去 30 天，下面这些时刻实际发生过几次？",
+    help: "凭记忆快速选。每一行都要选一个。这里问的是已经发生的，不是「以后觉得会不会用」。",
+    need: ["B4"],
+    fields: [{
+      name: "B4", type: "matrix", rows: MOMENT_ROWS,
+      columns: ["0 次", "1–2 次", "3–5 次", "6–10 次", "几乎每天"]
+    }]
+  },
+  {
+    id: "B5", section: "B", core: true, required: true,
+    title: "如果只能先做一个时刻，你选哪个？为什么？",
+    help: "选那个你实际出现最多、或最让你烦的时刻，而不是听起来最酷的。",
+    need: ["B5.primary"],
+    fields: [
+      { name: "B5.primary", type: "select", label: "首选时刻", options: [...MOMENT_ROWS, "其他"] },
+      { name: "B5.reason", type: "textarea", rows: 2, label: "为什么是它？", placeholder: "一句话就够。" }
+    ]
+  },
+
+  {
+    id: "C1", section: "C", core: true, required: true,
+    title: "看完 D1–D5，你的排序是？",
+    help: "凭直觉选，不用给理由。排序会决定我们在文档里把哪条路径作为主线。",
+    need: ["C1.first", "C1.second", "C1.least"],
+    fields: [
+      { name: "C1.first", type: "select", label: "第一选择", options: DIRECTION_OPTIONS },
+      { name: "C1.second", type: "select", label: "第二选择", options: DIRECTION_OPTIONS },
+      { name: "C1.least", type: "select", label: "最不想做", options: [...DIRECTION_OPTIONS, "没有"] }
+    ]
+  },
+  {
+    id: "C2", section: "C", required: true,
+    title: "什么最能驱动你做这件事？",
+    help: "可多选。你诚实一点，后面就不会做错优先级。",
+    fields: [{
+      name: "C2", type: "checkboxes", other: true, options: [
+        "我自己就有这个痛点", "解决明确人群的清晰问题", "可能赚钱 / 有商业空间",
+        "技术挑战有意思", "想学习 iOS / watchOS", "想做一个能展示的作品", OTHER
+      ]
+    }]
+  },
+  {
+    id: "C3", section: "C", required: true,
+    title: "有什么你明确不想做？",
+    help: "可多选。写下不要什么，和写下要什么一样重要。",
+    fields: [{
+      name: "C3", type: "checkboxes", other: true, options: [
+        "通用 AI 聊天 / 问什么都行的助手", "健康 / 医疗建议", "记录他人信息 / 社交 CRM",
+        "重度依赖微信 / 钉钉 / 飞书等平台集成", "需要持续监听 / 全天录音",
+        "只做花哨 Demo，不做真实留存", "暂时没有", OTHER
+      ]
+    }]
+  },
+  {
+    id: "C4", section: "C", core: true, required: true,
+    title: "用一句话写下你的「一号概念」。",
+    help: "不用写完整句子，把关键词填上即可。这会是产品设计文档的第一页。",
+    need: ["C4.who", "C4.when", "C4.act", "C4.secs", "C4.give", "C4.then"],
+    fields: [
+      { name: "C4.who", type: "text", label: "① 当…（谁）", placeholder: "例：通勤中的上班族" },
+      { name: "C4.when", type: "text", label: "② 在…（什么时刻 / 场景）", placeholder: "例：早上出门前 30 秒" },
+      { name: "C4.act", type: "text", label: "③ 他 / 她只做一个动作：…", placeholder: "例：抬手点一下表盘" },
+      { name: "C4.secs", type: "text", label: "④ 产品在几秒内", placeholder: "例：3" },
+      { name: "C4.give", type: "text", label: "⑤ 给出…（一个结论 / 动作 / 选择）", placeholder: "例：一句「现在走，来得及」和一个出发按钮" },
+      { name: "C4.then", type: "text", label: "⑥ 于是他 / 她可以…", placeholder: "例：不迟到地出门" }
+    ]
+  },
+
+  {
+    id: "D1", section: "D", required: true, max: 2,
+    title: "最理想的首选输入方式是什么？",
+    help: "最多选 2 项。输入方式必须是一秒就能做到的动作。",
+    fields: [{
+      name: "D1", type: "checkboxes", other: true, options: [
+        "点表盘 complication / Smart Stack 小组件，直接进入",
+        "打开 App 后，按一下麦克风开始说",
+        "抬腕就开始录音（若技术上平滑）",
+        "用系统听写 / 键盘输入",
+        "按住侧键或动作按钮触发",
+        "对 Siri / 快捷指令说固定口令",
+        "从 iPhone 推送任务到手表",
+        "转表冠选择选项 / 数字",
+        OTHER
+      ]
+    }]
+  },
+  {
+    id: "D2", section: "D", required: true, max: 2,
+    title: "最理想的首选输出是什么？",
+    help: "最多选 2 项。好的手表答案通常能在 10 秒内看完或听完。",
+    fields: [{
+      name: "D2", type: "checkboxes", other: true, options: [
+        "一行结论 + 一个主要按钮", "2–3 行要点卡片", "很短的语音播报",
+        "只用震动 / 触觉表达", "不解释，直接办完并报告结果",
+        "可以展开继续对话", "一张图表或可视化", OTHER
+      ]
+    }]
+  },
+  {
+    id: "D3", section: "D", required: true,
+    title: "你希望它多主动？",
+    help: "选一个你真正能接受的。主动程度越高，信任和打扰的代价越大。",
+    fields: [{ name: "D3", type: "radio", options: [
+      "只在我主动问或点开时出现",
+      "只在我预设的少数触发点出现（例如会前 10 分钟）",
+      "可以根据日历 / 位置 / 运动数据判断，但每个建议都能一键关",
+      "尽量安静，只在必要时出现",
+      "不确定"
+    ] }]
+  },
+  {
+    id: "D4", section: "D", required: true,
+    title: "AI 不确定、没网或听错时，你更能接受哪种失败？",
+    help: "只能选一个最符合你直觉的。失败方式也是产品体验的一部分。",
+    fields: [{ name: "D4", type: "radio", other: true, options: [
+      "先问我一个关键澄清问题",
+      "给最可能答案，并明确标出不确定",
+      "不猜也不执行，提示我重试",
+      "转到 iPhone 上完成",
+      "看场景：能撤销就大胆执行",
+      OTHER
+    ] }]
+  },
+  {
+    id: "D5", section: "D", required: true,
+    title: "你希望它更像哪种角色？",
+    help: "这会影响文案、语气和它什么时候开口。",
+    fields: [{ name: "D5", type: "radio", options: [
+      "秘书：安排、提醒、收尾", "教练：给下一步、督促、复盘",
+      "管家：默默打理，不打扰", "研究员：查、比、总结",
+      "搭档：平等、直接、有默契", "工具：别像人，越隐形越好"
+    ] }]
+  },
+  {
+    id: "D6", section: "D", required: true,
+    title: "首版必须有什么 / 绝对不要什么？",
+    help: "这是范围题。写不出来，说明方向还没收窄。每边最多写 3 条。",
+    need: ["D6.must", "D6.never"],
+    fields: [
+      { name: "D6.must", type: "textarea", rows: 2, label: "首版必须有（最多 3 件事）", placeholder: "1. ……" },
+      { name: "D6.never", type: "textarea", rows: 2, label: "首版绝对不要（最多 3 件事）", placeholder: "1. ……" }
+    ]
+  },
+
+  {
+    id: "E1", section: "E", required: true,
+    title: "愿意让它接入哪些数据？",
+    help: "可多选。先选你真实会授权的，不用为了「功能强」全选。",
+    fields: [{
+      name: "E1", type: "checkboxes", other: true, options: [
+        "日历", "提醒事项 / 待办", "联系人 / 人际关系记忆", "位置", "天气",
+        "健康数据（心率、运动、睡眠等）", "麦克风录音", "照片", "邮件",
+        "备忘录 / Obsidian / Notion 等笔记", "微信 / 钉钉 / 飞书",
+        "快捷指令 / 智能家居", "都不接（先只做纯语音问答）", "还不确定", OTHER
+      ]
+    }]
+  },
+  {
+    id: "E2", section: "E", required: true,
+    title: "数据可以过怎样的云端边界？",
+    help: "这是能力与隐私的交换。选你真实的底线，不用选「最安全」的。",
+    fields: [{ name: "E2", type: "radio", options: [
+      "可以直接发给第三方大模型（文本、音频都可）",
+      "文本可上云；音频不留，也不上云",
+      "敏感字段在本地脱敏后再上云",
+      "只接受自建模型 / 自托管",
+      "数据不出手表或 iPhone，能力弱一点也可以",
+      "不确定，需要你建议"
+    ] }]
+  },
+  {
+    id: "E3", section: "E", core: true, required: true,
+    title: "关于录音、记忆和主动权限，你的底线是什么？",
+    help: "核心题，可多选。选那些一旦违背你就会立刻卸载产品的底线。",
+    fields: [{
+      name: "E3", type: "checkboxes", other: true, options: [
+        "每次录音都必须由我明确触发",
+        "可以在预设场景自动开始录音（例如我点的「会议开始」）",
+        "录音最多保留 7 天", "录音最多保留 30 天", "只留转写，不留原始音频",
+        "AI 的记忆必须能一键查看、修改、删除",
+        "对外发消息 / 改日程 / 花钱前必须确认",
+        "每天主动提醒不超过 2 次", "暂不确定，先看体验", OTHER
+      ]
+    }]
+  },
+  {
+    id: "E4", section: "E", required: true,
+    title: "哪些动作必须经过你确认？",
+    help: "可多选。这决定了哪些自动化可以「直接做」，哪些必须停一下。",
+    fields: [{
+      name: "E4", type: "checkboxes", other: true, options: [
+        "向别人发送消息或邮件", "修改 / 删除日历、提醒事项", "下单或付款",
+        "分享位置或联系人信息", "读取健康数据", "任何 AI 主动发起的动作",
+        "先做，但给我清晰的撤销入口", "都不需要确认", OTHER
+      ]
+    }]
+  },
+  {
+    id: "E5", section: "E", required: false,
+    title: "什么会立刻让你觉得越界？",
+    help: "选答。想到什么写什么。",
+    fields: [{ name: "E5", type: "textarea", rows: 2, placeholder: "例：没有告诉我为什么记录、或者我删不掉它记住的东西。" }]
+  },
+
+  {
+    id: "F1", section: "F", required: true,
+    title: "首版做成什么形态？",
+    help: "不确定就选最后一项；这是我会在文档里提出的第一个架构选择。",
+    fields: [{ name: "F1", type: "radio", options: [
+      "Apple Watch 独立 App，尽量不依赖 iPhone",
+      "Watch App + iPhone 伴侣 App",
+      "Watch App + 后端；iPhone 只做网页",
+      "先用快捷指令 / App Intents 做原型",
+      "还不确定"
+    ] }]
+  },
+  {
+    id: "F2", section: "F", required: true,
+    title: "准备怎么发布？",
+    fields: [{ name: "F2", type: "radio", options: [
+      "只给自己用", "TestFlight 小范围发", "App Store 上架", "开源", "企业内部使用", "不确定"
+    ] }]
+  },
+  {
+    id: "F3", section: "F", required: true,
+    title: "收费方式怎么想？",
+    help: "没想好也可以。",
+    need: ["F3.plan"],
+    fields: [
+      { name: "F3.plan", type: "radio", label: "收费方式", options: [
+        "免费", "一次性买断", "按月订阅", "按年订阅", "按用量（token 充值）", "企业授权", "没想好"
+      ] },
+      { name: "F3.price", type: "text", label: "可接受的价位（选答，人民币）", placeholder: "例：¥18 / 月" }
+    ]
+  },
+  {
+    id: "F4", section: "F", required: true,
+    title: "你的语言、地区和设备",
+    help: "地区会影响模型可用性、合规和系统入口。设备信息能帮我判断哪些能力可以拿来就用。",
+    need: ["F4.lang", "F4.region"],
+    fields: [
+      { name: "F4.lang", type: "checkboxes", label: "主要语言（可多选）", other: true, options: ["中文为主", "英文为主", "中英混杂", OTHER] },
+      { name: "F4.region", type: "select", label: "主要地区", options: ["中国大陆", "港澳台", "北美", "欧洲", "东南亚", "其他", "不确定"] },
+      { name: "F4.device", type: "text", label: "Apple Watch 型号 / watchOS 版本（不确定就写不确定）", placeholder: "例：Apple Watch Series 11 / watchOS 27.2" }
+    ]
+  },
+  {
+    id: "F5", section: "F", core: true, required: true,
+    title: "2–4 周后，看到什么信号你会继续？看到什么信号你会停？",
+    help: "写成可以观察的数字或行为，不要写「用户觉得好用」。",
+    need: ["F5.continue", "F5.stop"],
+    fields: [
+      { name: "F5.continue", type: "textarea", rows: 2, label: "继续信号", placeholder: "例：5 个种子用户里，至少 3 个连续 7 天每天用 1 次。" },
+      { name: "F5.stop", type: "textarea", rows: 2, label: "停止信号", placeholder: "例：体验两天后，不愿再戴上手表使用。" }
+    ]
+  },
+  {
+    id: "F6", section: "F", required: true,
+    title: "你现在最担心或最不确定的是什么？",
+    help: "写最大的那个。它会成为文档里的第一个开放问题。",
+    fields: [{ name: "F6", type: "textarea", rows: 2 }]
+  },
+  {
+    id: "F7", section: "F", required: false,
+    title: "还有什么问卷没问、但会影响设计的？",
+    fields: [{ name: "F7", type: "textarea", rows: 2, placeholder: "选答。想到什么写什么。" }]
+  }
+];
+
+const model = (() => {
+  const fieldIndex = new Map();
+  for (const q of questions) {
+    for (const field of q.fields) fieldIndex.set(field.name, field);
+  }
+  return { fieldIndex };
+})();
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, function (ch) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+  });
+}
+function slug(name) { return String(name).replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+function optionText(option) { return typeof option === "string" ? option : option.t; }
+function optionNote(option) { return typeof option === "object" && option.n ? option.n : ""; }
+
+function fieldHTML(field, question) {
+  var id, label, optionsHTML, head, body;
+
+  if (field.type === "radio" || field.type === "checkboxes") {
+    var isRadio = field.type === "radio";
+    var inputType = isRadio ? "radio" : "checkbox";
+    var options = field.options.map(function (option) {
+      var text = optionText(option);
+      var note = optionNote(option);
+      return '<label class="choice">' +
+        '<input type="' + inputType + '" name="' + esc(field.name) + '" value="' + esc(text) + '">' +
+        '<span class="choice-body"><span class="choice-title">' + esc(text) + '</span>' +
+        (note ? '<span class="choice-note">' + esc(note) + '</span>' : '') +
+        '</span></label>';
+    }).join('');
+    label = field.label ? '<legend class="field-legend">' + esc(field.label) + '</legend>' : '<legend class="sr-only">' + esc(question.title) + '</legend>';
+    return '<fieldset class="choice-field">' + label +
+      '<div class="choice-list ' + (isRadio ? '' : 'grid') + '">' + options + '</div>' +
+      (field.other ? '<div class="other-row"><input class="text-input" type="text" name="' + esc(field.name) + '.other" id="' + slug(field.name) + '-other" aria-label="' + esc(question.title) + ' — 其他补充" placeholder="如果选了「其他」，在这里补充（选答）"></div>' : '') +
+      '</fieldset>';
+  }
+
+  if (field.type === "select") {
+    id = slug(field.name);
+    optionsHTML = field.options.map(function (option) {
+      return '<option value="' + esc(optionText(option)) + '">' + esc(optionText(option)) + '</option>';
+    }).join('');
+    return '<div class="field-block"><label class="field-legend" for="' + id + '">' + esc(field.label || question.title) + '</label>' +
+      '<div class="select-wrap"><select class="select" id="' + id + '" name="' + esc(field.name) + '"><option value="">请选择</option>' + optionsHTML + '</select></div></div>';
+  }
+
+  if (field.type === "textarea") {
+    id = slug(field.name);
+    head = field.label ? '<label class="field-legend" for="' + id + '">' + esc(field.label) + '</label>' : '';
+    return '<div class="field-block">' + head + '<textarea id="' + id + '" name="' + esc(field.name) + '" rows="' + (field.rows || 3) + '" aria-label="' + esc(field.label || question.title) + '" placeholder="' + esc(field.placeholder || "") + '"></textarea></div>';
+  }
+
+  if (field.type === "text") {
+    id = slug(field.name);
+    head = field.label ? '<label class="field-legend" for="' + id + '">' + esc(field.label) + '</label>' : '';
+    return '<div class="field-block">' + head + '<input class="text-input" id="' + id + '" type="text" name="' + esc(field.name) + '" aria-label="' + esc(field.label || question.title) + '" placeholder="' + esc(field.placeholder || "") + '" autocomplete="off"></div>';
+  }
+
+  if (field.type === "matrix") {
+    var columns = field.columns.map(function (column) { return '<th scope="col">' + esc(column) + '</th>'; }).join("");
+    var rows = field.rows.map(function (row, rowIndex) {
+      var cells = field.columns.map(function (column) {
+        return '<td><label class="matrix-cell"><input type="radio" name="' + esc(field.name) + '.' + rowIndex + '" value="' + esc(column) + '" aria-label="' + esc(row) + '：' + esc(column) + '"></label></td>';
+      }).join("");
+      return '<tr><th scope="row">' + esc(row) + '</th>' + cells + '</tr>';
+    }).join("");
+    return '<p class="matrix-hint" aria-hidden="true">手机上左右滑动表格，查看全部选项 →</p><div class="matrix-scroll"><table class="matrix"><caption class="sr-only">' + esc(question.title) + '</caption><thead><tr><th scope="col">时刻</th>' + columns + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  return "";
+}
+
+function questionHTML(question) {
+  return '<article class="question" id="q-' + question.id + '" data-qid="' + question.id + '" data-required="' + (question.required ? "1" : "0") + '"' + (question.max ? ' data-max="' + question.max + '"' : '') + '>' +
+    '<div class="q-meta">' +
+      '<span class="q-id">' + question.id + '</span>' +
+      (question.core ? '<span class="badge core">核心题</span>' : '') +
+      (question.required ? '' : '<span class="badge optional">选答</span>') +
+      (question.max ? '<span class="count-note" data-count="' + question.id + '">0 / ' + question.max + ' 已选</span>' : '') +
+    '</div>' +
+    '<h3 class="q-title">' + esc(question.title) + '</h3>' +
+    (question.help ? '<p class="q-help">' + esc(question.help) + '</p>' : '') +
+    '<div class="q-body"><div class="field-stack">' +
+      question.fields.map(function (field) { return fieldHTML(field, question); }).join('') +
+    '</div></div>' +
+  '</article>';
+}
+
+function sectionHTML(section, index) {
+  var list = questions.filter(function (q) { return q.section === section.letter; });
+  return '<section class="form-section" id="part-' + section.letter.toLowerCase() + '">' +
+    '<header class="part-head">' +
+      '<div class="part-no">' + String(index + 1).padStart(2, "0") + '</div>' +
+      '<div><p class="eyebrow">PART ' + section.letter + '</p>' +
+      '<h2>' + esc(section.title) + '</h2>' +
+      '<p class="part-desc">' + esc(section.desc) + '</p></div>' +
+    '</header>' +
+    '<div class="questions">' + list.map(questionHTML).join('') + '</div>' +
+  '</section>';
+}
+
+/* ---------- DOM setup ---------- */
+
+var form = document.getElementById("survey");
+var toast = document.getElementById("toast");
+var progressFill = document.getElementById("progressFill");
+var progressText = document.getElementById("progressText");
+var saveStatus = document.getElementById("saveStatus");
+var completionNote = document.getElementById("completionNote");
+var restoreNotice = document.getElementById("restoreNotice");
+var fileInput = document.getElementById("importFile");
+
+document.getElementById("dirGrid").innerHTML = directions.map(function (d) {
+  return '<article class="dir-card" id="direction-' + d.code + '">' +
+    '<div class="dir-top"><span class="dir-code">' + d.code + '</span><span class="dir-tag">' + esc(d.tag) + '</span></div>' +
+    '<h3>' + esc(d.name) + '</h3>' +
+    '<p class="dir-line">' + esc(d.line) + '</p>' +
+    '<p class="dir-fit">' + esc(d.fit) + '</p>' +
+  '</article>';
+}).join("");
+
+form.innerHTML = SECTION_DEFS.map(sectionHTML).join("");
+
+/* ---------- state helpers ---------- */
+
+var requiredQuestions = questions.filter(function (q) { return q.required; });
+
+function collectAnswers() {
+  var out = {};
+  for (var i = 0; i < form.elements.length; i++) {
+    var el = form.elements[i];
+    if (!el.name || el.disabled) continue;
+    if (el.type === "checkbox") {
+      if (el.checked) {
+        if (!Array.isArray(out[el.name])) out[el.name] = [];
+        out[el.name].push(el.value);
+      }
+    } else if (el.type === "radio") {
+      if (el.checked) out[el.name] = el.value;
+    } else {
+      var value = String(el.value || "").trim();
+      if (value) out[el.name] = value;
+    }
+  }
+  return out;
+}
+
+function fieldHasAnswer(field, answers) {
+  if (field.type === "matrix") {
+    for (var i = 0; i < field.rows.length; i++) {
+      if (!answers[field.name + "." + i]) return false;
+    }
+    return true;
+  }
+  if (field.type === "checkboxes") {
+    return (Array.isArray(answers[field.name]) && answers[field.name].length > 0) || !!(field.other && answers[field.name + ".other"]);
+  }
+  return !!(answers[field.name] && String(answers[field.name]).trim());
+}
+
+function questionHasAnswer(question, answers) {
+  var needNames = question.need || question.fields.map(function (field) { return field.name; });
+  for (var i = 0; i < needNames.length; i++) {
+    var field = model.fieldIndex.get(needNames[i]);
+    if (!field || !fieldHasAnswer(field, answers)) return false;
+  }
+  return true;
+}
+
+function hasAnyAnswer(answers) {
+  return Object.keys(answers).some(function (key) {
+    return Array.isArray(answers[key]) ? answers[key].length > 0 : String(answers[key] || "").trim();
+  });
+}
+
+function updateCountNotes() {
+  document.querySelectorAll(".question[data-max]").forEach(function (qEl) {
+    var max = Number(qEl.dataset.max);
+    var checked = qEl.querySelectorAll('input[type="checkbox"]:checked').length;
+    var note = qEl.querySelector("[data-count]");
+    if (note) {
+      note.textContent = checked + " / " + max + " 已选";
+      note.classList.toggle("at-max", checked === max);
+    }
+  });
+}
+
+function updateUI() {
+  var answers = collectAnswers();
+  var done = requiredQuestions.filter(function (q) { return questionHasAnswer(q, answers); }).length;
+  progressText.textContent = "必答 " + done + " / " + requiredQuestions.length;
+  progressFill.style.width = (done / requiredQuestions.length * 100) + "%";
+  var missing = requiredQuestions.length - done;
+  completionNote.textContent = missing === 0
+    ? "29 道必答题都答完了。导出 Markdown，直接发给我。"
+    : "还有 " + missing + " 道必答题没填。可以先导出，未答的会标成「未答」。";
+  updateCountNotes();
+  return answers;
+}
+
+/* ---------- local storage ---------- */
+
+var STORAGE_KEY = "watch-ai-product-definition-v1";
+var storageOK = false;
+var saveTimer = null;
+var statusTimer = null;
+
+function checkStorage() {
+  try {
+    var key = "__watch_ai_storage_test__";
+    window.localStorage.setItem(key, "1");
+    window.localStorage.removeItem(key);
+    storageOK = true;
+  } catch (error) {
+    storageOK = false;
+  }
+}
+
+function timeLabel(date) {
+  try {
+    return new Date(date).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+  } catch (error) {
+    return "";
+  }
+}
+
+function setSaveState(text, className) {
+  saveStatus.textContent = text;
+  saveStatus.className = "save-status" + (className ? " " + className : "");
+}
+
+function persistNow() {
+  if (!storageOK) return false;
+  try {
+    var answers = collectAnswers();
+    if (!hasAnyAnswer(answers)) {
+      window.localStorage.removeItem(STORAGE_KEY);
+      return true;
+    }
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      answers: answers
+    }));
+    return true;
+  } catch (error) {
+    storageOK = false;
+    setSaveState("本地保存不可用，请导出", "saving");
+    return false;
+  }
+}
+
+function scheduleSave() {
+  if (!storageOK) {
+    setSaveState("本地保存不可用，请导出", "saving");
+    return;
+  }
+  setSaveState("正在保存…", "saving");
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(function () {
+    if (persistNow()) {
+      setSaveState(hasAnyAnswer(collectAnswers()) ? "已保存 · " + timeLabel(Date.now()) : "回答只保存在本机");
+    }
+  }, 320);
+}
+
+function loadSaved() {
+  if (!storageOK) {
+    setSaveState("本地保存不可用，请导出", "saving");
+    restoreNotice.hidden = true;
+    return;
+  }
+  try {
+    var raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      setSaveState("回答只保存在本机");
+      return;
+    }
+    var data = JSON.parse(raw);
+    if (data && data.answers && typeof data.answers === "object" && hasAnyAnswer(data.answers)) {
+      applyAnswers(data.answers);
+      var when = data.savedAt ? new Date(data.savedAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+      restoreNotice.textContent = "已恢复本机草稿" + (when ? "（上次保存：" + when + "）" : "") + "。要重新开始，点底部的「清空回答」。";
+      restoreNotice.hidden = false;
+      setSaveState("已恢复草稿 · " + timeLabel(data.savedAt || Date.now()));
+    }
+  } catch (error) {
+    setSaveState("草稿读取失败，请重新填写");
+  }
+}
+
+function applyAnswers(answers) {
+  for (var i = 0; i < form.elements.length; i++) {
+    var el = form.elements[i];
+    if (!el.name) continue;
+    var value = answers[el.name];
+    if (el.type === "checkbox") {
+      el.checked = Array.isArray(value) && value.indexOf(el.value) !== -1;
+    } else if (el.type === "radio") {
+      el.checked = value === el.value;
+    } else {
+      el.value = typeof value === "string" ? value : "";
+    }
+  }
+}
+
+/* ---------- editing events ---------- */
+
+function showToast(message, isError) {
+  toast.textContent = message;
+  toast.classList.toggle("error", !!isError);
+  toast.classList.add("show");
+  window.clearTimeout(showToast.timer);
+  showToast.timer = window.setTimeout(function () { toast.classList.remove("show"); }, 2700);
+}
+
+function onEdit(event) {
+  var target = event.target;
+  if (target && target.tagName === "SELECT" && target.name.indexOf("C1.") === 0 && target.value) {
+    var otherRank = Array.prototype.slice.call(form.querySelectorAll('select[name^="C1."]')).some(function (select) {
+      return select !== target && select.value === target.value;
+    });
+    if (otherRank) {
+      target.value = "";
+      showToast("第一、第二、最不想做不能填同一个方向，请换一个。", true);
+    }
+  }
+  if (target && target.type === "checkbox" && target.checked) {
+    var qEl = target.closest(".question");
+    var max = qEl ? Number(qEl.dataset.max || 0) : 0;
+    if (max) {
+      var checked = qEl.querySelectorAll('input[type="checkbox"]:checked');
+      if (checked.length > max) {
+        target.checked = false;
+        showToast("最多选 " + max + " 项。先取消一个，再选。", true);
+      }
+    }
+  }
+  updateUI();
+  scheduleSave();
+}
+
+form.addEventListener("input", onEdit);
+form.addEventListener("change", onEdit);
+
+window.addEventListener("beforeunload", function () {
+  if (storageOK) persistNow();
+});
+
+/* ---------- export ---------- */
+
+function stripAnswer(value) {
+  return String(value || "").replace(/\r/g, "").replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function fieldAnswerText(field, answers) {
+  if (field.type === "matrix") {
+    var rows = [];
+    for (var i = 0; i < field.rows.length; i++) {
+      var answer = answers[field.name + "." + i];
+      if (answer) rows.push("- " + field.rows[i] + "：" + answer);
+    }
+    return rows.join("\n");
+  }
+  if (field.type === "checkboxes") {
+    var arr = Array.isArray(answers[field.name]) ? answers[field.name].slice() : [];
+    var other = answers[field.name + ".other"] || "";
+    var out = arr.filter(function (x) { return x !== "其他"; });
+    if (arr.indexOf("其他") !== -1) out.push(other ? "其他：" + other : "其他");
+    else if (other) out.push("其他：" + other);
+    return out.join("；");
+  }
+  if (field.type === "radio" || field.type === "select") {
+    var selected = answers[field.name];
+    if (!selected) return "";
+    if (selected === "其他") {
+      var extra = answers[field.name + ".other"] || "";
+      return extra ? "其他：" + extra : "其他";
+    }
+    return selected;
+  }
+  return answers[field.name] || "";
+}
+
+function questionAnswerText(question, answers) {
+  if (question.id === "C4") {
+    var who = answers["C4.who"] || "____";
+    var when = answers["C4.when"] || "____";
+    var act = answers["C4.act"] || "____";
+    var secs = answers["C4.secs"] || "__";
+    var give = answers["C4.give"] || "____";
+    var then = answers["C4.then"] || "____";
+    if (!answers["C4.who"] && !answers["C4.when"] && !answers["C4.act"] && !answers["C4.secs"] && !answers["C4.give"] && !answers["C4.then"]) return "";
+    return "当 " + who + " 在 " + when + " 时，只做一个动作：" + act + "；产品在 " + secs + " 秒内给出 " + give + "，于是他 / 她可以 " + then + "。";
+  }
+
+  if (question.fields.length === 1 && !question.fields[0].label) {
+    return fieldAnswerText(question.fields[0], answers);
+  }
+
+  var lines = [];
+  question.fields.forEach(function (field) {
+    var value = fieldAnswerText(field, answers);
+    if (!value) return;
+    lines.push("- **" + (field.label || question.title) + "**：" + stripAnswer(value));
+  });
+  return lines.join("\n");
+}
+
+function fileStamp() {
+  var d = new Date();
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+}
+
+function buildMarkdown() {
+  var answers = collectAnswers();
+  var done = requiredQuestions.filter(function (q) { return questionHasAnswer(q, answers); }).length;
+  var optional = questions.filter(function (q) { return !q.required; });
+  var optionalDone = optional.filter(function (q) { return questionHasAnswer(q, answers); }).length;
+  var tz = "";
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (error) {}
+  var now = new Date();
+  var localNow = now.toLocaleString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+  var lines = [];
+
+  lines.push("# Apple Watch AI 助理 · 我的问卷回答");
+  lines.push("");
+  lines.push("> 导出自《Apple Watch AI 助理：方向思考 × 自填问卷》v0.1");
+  lines.push(">");
+  lines.push("> 导出时间：" + localNow + (tz ? "（" + tz + "）" : ""));
+  lines.push(">");
+  lines.push("> 必答进度：" + done + " / " + requiredQuestions.length + " · 选答：" + optionalDone + " / " + optional.length);
+  lines.push("");
+  lines.push("---");
+  lines.push("");
+
+  SECTION_DEFS.forEach(function (section) {
+    lines.push("## " + section.letter + " · " + section.title);
+    lines.push("");
+    questions.filter(function (q) { return q.section === section.letter; }).forEach(function (question) {
+      var answer = questionAnswerText(question, answers);
+      if (!answer && !question.required) return;
+      lines.push("### " + question.id + " · " + question.title);
+      lines.push("");
+      lines.push(answer || "（未答）");
+      lines.push("");
+    });
+  });
+
+  lines.push("---");
+  lines.push("");
+  lines.push("_由 apple-watch-ai-survey.html 导出。可直接把本文件内容粘贴回对话。_");
+  lines.push("");
+  return lines.join("\n");
+}
+
+function buildJSON() {
+  var answers = collectAnswers();
+  var done = requiredQuestions.filter(function (q) { return questionHasAnswer(q, answers); }).length;
+  return JSON.stringify({
+    format: "apple-watch-ai-product-definition-answers",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    requiredProgress: done + "/" + requiredQuestions.length,
+    answers: answers
+  }, null, 2);
+}
+
+function downloadText(filename, text, mime) {
+  var blob = new Blob([text], { type: mime + ";charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+}
+
+function doExportMarkdown() {
+  var answers = collectAnswers();
+  var missing = requiredQuestions.filter(function (q) { return !questionHasAnswer(q, answers); }).length;
+  var filename = "apple-watch-ai-我的回答-" + fileStamp() + ".md";
+  downloadText(filename, buildMarkdown(), "text/markdown");
+  showToast("已下载：" + filename + "。通常在「下载」文件夹；找不到时点「复制 Markdown」。" + (missing ? " 还有 " + missing + " 道必答题未填，会标成「未答」。" : ""));
+}
+
+function doExportJSON() {
+  var filename = "apple-watch-ai-我的回答-" + fileStamp() + ".json";
+  downloadText(filename, buildJSON(), "application/json");
+  showToast("已下载：" + filename + "。通常在「下载」文件夹。");
+}
+
+async function copyMarkdown() {
+  var text = buildMarkdown();
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      throw new Error("clipboard unavailable");
+    }
+    showToast("已复制 Markdown，可以粘贴到对话框。");
+  } catch (error) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) {}
+    ta.remove();
+    showToast(ok ? "已复制 Markdown，可以粘贴到对话框。" : "复制失败，请改用「导出 Markdown」。", !ok);
+  }
+}
+
+function doClear() {
+  if (!window.confirm("确定清空所有回答吗？本机草稿也会一起删除，不能恢复。")) return;
+  form.reset();
+  try { window.localStorage.removeItem(STORAGE_KEY); } catch (error) {}
+  restoreNotice.hidden = true;
+  window.clearTimeout(saveTimer);
+  updateUI();
+  setSaveState(storageOK ? "回答只保存在本机" : "本地保存不可用，请导出");
+  showToast("已清空所有回答。");
+}
+
+function doImportClick() { fileInput.click(); }
+
+async function doImportFile(event) {
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    var text = await file.text();
+    var parsed = JSON.parse(text);
+    var answers = parsed && parsed.answers && typeof parsed.answers === "object" ? parsed.answers : parsed;
+    if (!answers || typeof answers !== "object" || Array.isArray(answers)) throw new Error("没有找到 answers 对象");
+    if (hasAnyAnswer(collectAnswers()) && !window.confirm("导入会覆盖当前已填的回答，继续吗？")) return;
+    form.reset();
+    applyAnswers(answers);
+    updateUI();
+    if (storageOK) persistNow();
+    setSaveState(storageOK ? "已保存 · " + timeLabel(Date.now()) : "本地保存不可用，请导出");
+    showToast("已导入回答。");
+  } catch (error) {
+    showToast("读取失败：请确认这是本问卷导出的 JSON 文件。", true);
+  } finally {
+    event.target.value = "";
+  }
+}
+
+document.querySelectorAll("[data-action]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    var action = button.getAttribute("data-action");
+    if (action === "export-md") doExportMarkdown();
+    else if (action === "export-json") doExportJSON();
+    else if (action === "copy") copyMarkdown();
+    else if (action === "import") doImportClick();
+    else if (action === "clear") doClear();
+  });
+});
+fileInput.addEventListener("change", doImportFile);
+
+/* ---------- boot ---------- */
+
+checkStorage();
+loadSaved();
+updateUI();
+</script>
+</body>
+</html>

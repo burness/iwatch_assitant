@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Local survey answers (the repository is public)
+apple-watch-ai-我的回答-*.md
+apple-watch-ai-我的回答-*.json
+.private/
+
+# Xcode / Swift
+DerivedData/
+build/
+build-products/
+*.xcuserstate
+xcuserdata/
+*.xcresult
+*.dSYM
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.xccheckout
+*.xcscmblueprint
+.swiftpm/
+
+# Local configuration and secrets
+Secrets.xcconfig
+Local.xcconfig
+.env
+.env.*
+
