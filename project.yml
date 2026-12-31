@@ -30,6 +30,11 @@ targets:
       - path: App
     dependencies:
       - package: WristNoteCore
+      - target: WristNoteWatch
+        embed: true
+        codeSign: true
+        copy:
+          destination: plugins
     info:
       path: App/Info.plist
       properties:
