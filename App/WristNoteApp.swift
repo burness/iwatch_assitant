@@ -6,9 +6,15 @@ struct WristNoteApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            DebugRootView()
+                .environmentObject(appModel)
+                .environmentObject(appModel.store)
+            #else
             RecordingLibraryView()
                 .environmentObject(appModel)
                 .environmentObject(appModel.store)
+            #endif
         }
     }
 }

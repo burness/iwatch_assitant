@@ -16,6 +16,12 @@ final class AppModel: ObservableObject {
         self.connectivity = connectivity
         self.processor = RecordingProcessor(store: store)
 
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-demo") {
+            SampleData.seedIfNeeded(store: store)
+        }
+        #endif
+
         connectivity.onIncomingFile = { [weak self] file in
             Task { @MainActor [weak self] in
                 self?.handleIncoming(file)
