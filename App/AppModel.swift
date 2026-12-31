@@ -5,6 +5,7 @@ import Combine
 final class AppModel: ObservableObject {
     let store: RecordingStore
     let connectivity: PhoneConnectivityService
+    private let processor: RecordingProcessor
 
     @Published private(set) var isPhoneReachable = false
 
@@ -13,6 +14,7 @@ final class AppModel: ObservableObject {
         let connectivity = PhoneConnectivityService()
         self.store = store
         self.connectivity = connectivity
+        self.processor = RecordingProcessor(store: store)
 
         connectivity.onIncomingFile = { [weak self] file in
             Task { @MainActor [weak self] in
@@ -23,6 +25,35 @@ final class AppModel: ObservableObject {
             self?.isPhoneReachable = reachable
         }
         connectivity.activate()
+        resumeUnfinished()
+    }
+
+    func retry(recordingID: UUID) {
+        Task { [processor] in
+            await processor.process(recordingID: recordingID)
+        }
+    }
+
+    func resumeUnfinished() {
+        let unfinished = store.recordings.filter {
+            $0.state == .transcribing || $0.state == .summarizing
+        }
+        for recording in unfinished {
+            Task { [processor] in
+                await processor.processIfNeeded(recordingID: recording.id)
+            }
+        }
+    }
+
+    func toggleAction(recordingID: UUID, actionID: UUID) {
+        guard var recording = store.recordings.first(where: { $0.id == recordingID }),
+              var summary = recording.summary,
+              let index = summary.actions.firstIndex(where: { $0.id == actionID }) else {
+            return
+        }
+        summary.actions[index].isDone.toggle()
+        recording.summary = summary
+        store.save(recording)
     }
 
     private func handleIncoming(_ file: PhoneConnectivityService.IncomingFile) {
@@ -35,9 +66,11 @@ final class AppModel: ObservableObject {
             )
             connectivity.acknowledge(recordingID: recording.id)
             try? FileManager.default.removeItem(at: file.temporaryAudioURL)
+            Task { [processor] in
+                await processor.process(recordingID: recording.id)
+            }
         } catch {
             // No acknowledgement: the watch keeps the file and will retry.
         }
     }
 }
-

@@ -18,6 +18,10 @@
 - **工程脚手架**：已完成
   - 可构建的 iOS App、watchOS App、`WristNoteCore` Swift Package
   - 模型、摘要 JSON 解析、格式化与提示词的单元测试
+- **主链路（代码已接通，待真机验证）**：
+  - Watch 录音 → 本地待同步 → WatchConnectivity → iPhone 收件箱
+  - iPhone 本地转写（SpeechAnalyzer）→ 本地摘要（Foundation Models）
+  - 列表 / 详情 / 原文时间戳 / 重试 / 待办勾选 / 删除
 - **M0 / 技术验证**：进行中
   - [ ] 验证 Apple Watch 录音与后台音频
   - [ ] 验证 WatchConnectivity 传到 iPhone
@@ -56,8 +60,14 @@
 ```bash
 make project      # 从 project.yml 生成 WristNote.xcodeproj
 make test         # 运行 WristNoteCore 单元测试
+make test-ios     # 运行 iPhone 集成测试
 make build-ios    # 构建 iPhone 模拟器版本
 make build-watch  # 构建 watchOS 通用设备版本
 ```
 
 `project.yml` 是工程配置的源文件；修改后重新运行 `make project`，并提交生成后的 Xcode 工程。
+
+> 当前机器的 iOS 模拟器没有中文 SpeechAnalyzer 语音资产，因此
+> `TranscriptionServiceTests` 会在找不到 `zh-CN` 资产时跳过；同一套
+> SpeechAnalyzer 代码已在 macOS 上用合成中文会议音频冒烟通过。
+> 真机验证仍需在 `M0` 完成。

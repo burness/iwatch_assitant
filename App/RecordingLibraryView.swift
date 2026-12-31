@@ -3,6 +3,8 @@ import WristNoteCore
 
 struct RecordingLibraryView: View {
     @EnvironmentObject private var store: RecordingStore
+    @EnvironmentObject private var appModel: AppModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -19,6 +21,11 @@ struct RecordingLibraryView: View {
             .navigationBarTitleDisplayMode(.large)
         }
         .preferredColorScheme(.light)
+        .onChange(of: scenePhase) { _, value in
+            if value == .active {
+                appModel.resumeUnfinished()
+            }
+        }
     }
 
     private var recordingsList: some View {
@@ -163,4 +170,3 @@ private struct RecordingRow: View {
         }
     }
 }
-

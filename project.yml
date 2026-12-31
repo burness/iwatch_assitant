@@ -37,7 +37,6 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSMicrophoneUsageDescription: 腕录需要麦克风来录下你主动开始的内容。
-        NSSpeechRecognitionUsageDescription: 腕录需要语音识别来把录音转写为文字。
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -74,3 +73,27 @@ targets:
         PRODUCT_NAME: WristNoteWatch
         TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  WristNoteTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/WristNoteTests
+    dependencies:
+      - target: WristNote
+      - package: WristNoteCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.burness.wristnote.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/WristNote.app/WristNote"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  WristNote:
+    build:
+      targets:
+        WristNote: all
+    test:
+      targets:
+        - WristNoteTests
