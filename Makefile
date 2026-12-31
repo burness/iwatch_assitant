@@ -1,4 +1,4 @@
-.PHONY: project test test-ios build-ios build-watch check
+.PHONY: project test test-ios build-ios build-watch archive check
 
 project:
 	xcodegen generate
@@ -21,4 +21,10 @@ build-watch:
 		-destination 'generic/platform=watchOS' \
 		CODE_SIGNING_ALLOWED=NO build
 
-check: test build-ios build-watch
+archive:
+	xcodebuild archive -project WristNote.xcodeproj -scheme WristNote \
+		-destination 'generic/platform=iOS' -configuration Release \
+		-archivePath build/WristNote.xcarchive \
+		CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+check: test test-ios build-ios build-watch

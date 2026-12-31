@@ -30,18 +30,19 @@
 - **工程脚手架**：已完成
   - 可构建的 iOS App、watchOS App、`WristNoteCore` Swift Package
   - 模型、摘要 JSON 解析、格式化与提示词的单元测试
-- **主链路（代码已接通，待真机验证）**：
+- **P0 主链路（代码与模拟器 UI 已完成；真机验收中）**：
   - Watch 录音 → 本地待同步 → WatchConnectivity → iPhone 收件箱
   - iPhone 本地转写（SpeechAnalyzer）→ 本地摘要（Foundation Models）
   - 列表 / 详情 / 原文时间戳 / 重试 / 待办勾选 / 重命名 / 删除
   - 首次引导与录音同意提示、设置页、清空全部
   - 原始音频默认 30 天自动删除（可改 7 / 30 / 90 天或永不），转写与摘要保留到手动删除
   - Watch 表盘 complication / Smart Stack：点按直接开始录音
-- **M0 / 技术验证**：进行中
+- **M0 / 技术验证**：代码通过，待真机验收
   - [ ] 验证 Apple Watch 录音与后台音频
   - [ ] 验证 WatchConnectivity 传到 iPhone
-  - [ ] 验证中文转写与结构化摘要
-- **M1 / 最小闭环**：未开始
+  - [x] 中文转写（macOS SpeechAnalyzer 冒烟通过；iPhone 集成测试因模拟器缺语言资产而 skip）
+  - [ ] 验证 Foundation Models 结构化摘要在目标 iPhone 上可用
+- **M1 / 最小闭环**：代码完成（见上）
 - **M2 / TestFlight**：未开始
 - **M3 / App Store**：未开始
 
@@ -49,9 +50,16 @@
 
 ```text
 .
+├── App/                                  # iPhone 伴侣 App
+├── WatchApp/                             # Apple Watch 录音 App
+├── WatchWidget/                          # 表盘 complication / Smart Stack
+├── Packages/WristNoteCore/               # 模型、解析、提示词、分块与测试
+├── Tests/WristNoteTests/                 # iPhone 集成 / 存储测试
 ├── apple-watch-ai-product-design-v0.1.md
 ├── apple-watch-ai-directions-and-survey.md
 ├── apple-watch-ai-survey.html
+├── project.yml                           # XcodeGen 工程源
+├── Makefile
 └── README.md
 ```
 
@@ -78,9 +86,13 @@ make test         # 运行 WristNoteCore 单元测试
 make test-ios     # 运行 iPhone 集成测试
 make build-ios    # 构建 iPhone 模拟器版本
 make build-watch  # 构建 watchOS 通用设备版本
+make archive      # 生成未签名的 Release archive（App Store 打包验证）
+make check        # test + test-ios + build-ios + build-watch
 ```
 
 `project.yml` 是工程配置的源文件；修改后重新运行 `make project`，并提交生成后的 Xcode 工程。
+
+当前 Release archive（未签名）已通过，watch App 与 Widget 都以 `PlugIns/` 形式嵌入。
 
 > 当前机器的 iOS 模拟器没有中文 SpeechAnalyzer 语音资产，因此
 > `TranscriptionServiceTests` 会在找不到 `zh-CN` 资产时跳过；同一套

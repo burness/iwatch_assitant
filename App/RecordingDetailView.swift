@@ -46,6 +46,9 @@ struct RecordingDetailView: View {
                             } label: {
                                 Label("复制摘要", systemImage: "doc.on.doc")
                             }
+                            ShareLink(item: RecordingTextFormatter.copyText(for: recording)) {
+                                Label("分享摘要", systemImage: "square.and.arrow.up")
+                            }
                         }
                         Button(role: .destructive) {
                             showDeleteConfirmation = true
