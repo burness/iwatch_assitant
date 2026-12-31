@@ -76,7 +76,9 @@
 - macOS + Xcode 27
 - Swift / SwiftUI
 - XcodeGen（`brew install xcodegen`）
-- 目标设备信息待确认；先以 watchOS 27 / iOS 27 模拟器与可用的真机进行验证
+- 目标设备：**iPhone 18 Pro（iOS 27.3，已开启 Apple 智能）**、**Apple Watch Series 12**
+- watchOS 版本待确认；当前主要阻塞是 Xcode 尚未登录 Apple ID，
+  详见 [真机验证记录](docs/device-validation.md)
 
 ## 开发命令
 
