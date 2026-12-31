@@ -2,10 +2,11 @@ import AVFoundation
 import Combine
 import Foundation
 import WatchKit
+import WatchConnectivity
 import WristNoteCore
 
 @MainActor
-final class WatchRecordingController: NSObject, ObservableObject {
+final class WatchRecordingController: NSObject, ObservableObject, WCSessionDelegate {
     enum Phase: Equatable {
         case idle
         case recording
@@ -27,6 +28,7 @@ final class WatchRecordingController: NSObject, ObservableObject {
     private var startedAt: Date?
     private var currentID: UUID?
     private var currentFileName: String?
+    private var session: WCSession?
 
     override init() {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -37,6 +39,7 @@ final class WatchRecordingController: NSObject, ObservableObject {
         super.init()
         try? fileManager.createDirectory(at: pendingDirectory, withIntermediateDirectories: true)
         refreshPendingCount()
+        configureConnectivity()
     }
 
     var isRecording: Bool {
@@ -45,6 +48,7 @@ final class WatchRecordingController: NSObject, ObservableObject {
 
     func handleActivation() {
         refreshPendingCount()
+        sendPendingRecordings()
         if phase == .recording {
             elapsed = recorder?.currentTime ?? elapsed
         }
@@ -124,6 +128,7 @@ final class WatchRecordingController: NSObject, ObservableObject {
 
         refreshPendingCount()
         phase = .saved
+        sendPendingRecordings()
     }
 
     func continueToIdle() {
@@ -176,15 +181,106 @@ final class WatchRecordingController: NSObject, ObservableObject {
     }
 
     private func refreshPendingCount() {
+        pendingCount = loadPendingInfos().count
+    }
+
+    // MARK: - WatchConnectivity
+
+    private func configureConnectivity() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        session.delegate = self
+        session.activate()
+        self.session = session
+    }
+
+    private func loadPendingInfos() -> [PendingRecordingInfo] {
         let files = (try? fileManager.contentsOfDirectory(
             at: pendingDirectory,
             includingPropertiesForKeys: nil
         )) ?? []
-        pendingCount = files.filter { $0.pathExtension == "m4a" }.count
+
+        return files
+            .filter { $0.pathExtension == "json" }
+            .compactMap { url in
+                guard let data = try? Data(contentsOf: url) else { return nil }
+                return try? JSONDecoder().decode(PendingRecordingInfo.self, from: data)
+            }
+            .sorted { $0.startedAt < $1.startedAt }
+    }
+
+    private func sendPendingRecordings() {
+        guard let session, session.activationState == .activated else { return }
+        let outstanding = Set(session.outstandingFileTransfers.map {
+            $0.file.fileURL.standardizedFileURL
+        })
+
+        for info in loadPendingInfos() {
+            let audioURL = pendingDirectory.appendingPathComponent(info.fileName).standardizedFileURL
+            guard fileManager.fileExists(atPath: audioURL.path), !outstanding.contains(audioURL) else {
+                continue
+            }
+            let metadata = TransferConstants.metadata(
+                recordingID: info.id,
+                startedAt: info.startedAt,
+                duration: info.duration,
+                audioFileName: info.fileName
+            )
+            _ = session.transferFile(audioURL, metadata: metadata)
+        }
+    }
+
+    private func handleAcknowledgment(_ payload: [String: Any]) {
+        guard payload[TransferConstants.messageType] as? String == TransferConstants.typeRecordingReceived,
+              let idString = payload[TransferConstants.recordingID] as? String,
+              let id = UUID(uuidString: idString) else {
+            return
+        }
+
+        let info = loadPendingInfos().first { $0.id == id }
+        try? fileManager.removeItem(at: pendingDirectory.appendingPathComponent(info?.fileName ?? "\(id.uuidString).m4a"))
+        try? fileManager.removeItem(at: pendingDirectory.appendingPathComponent("\(id.uuidString).json"))
+        refreshPendingCount()
+    }
+
+    nonisolated func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
+        guard error == nil, activationState == .activated else { return }
+        Task { @MainActor [weak self] in
+            self?.sendPendingRecordings()
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        Task { @MainActor [weak self] in
+            self?.handleAcknowledgment(message)
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        Task { @MainActor [weak self] in
+            self?.handleAcknowledgment(userInfo)
+        }
+    }
+
+    nonisolated func session(
+        _ session: WCSession,
+        didFinish fileTransfer: WCSessionFileTransfer,
+        error: Error?
+    ) {
+        // The pending file stays on the watch until the iPhone confirms it was
+        // imported. A failed transfer will be retried on the next activation.
+        if error != nil {
+            Task { @MainActor [weak self] in
+                self?.refreshPendingCount()
+            }
+        }
     }
 }
 
 private enum WatchRecordingError: Error {
     case couldNotStart
 }
-

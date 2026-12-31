@@ -2,10 +2,13 @@ import SwiftUI
 
 @main
 struct WristNoteApp: App {
+    @StateObject private var appModel = AppModel()
+
     var body: some Scene {
         WindowGroup {
-            Text("腕录")
+            RecordingLibraryView()
+                .environmentObject(appModel)
+                .environmentObject(appModel.store)
         }
     }
 }
-
