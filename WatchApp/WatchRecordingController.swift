@@ -21,6 +21,9 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     @Published private(set) var pendingCount = 0
     @Published private(set) var isBusy = false
     @Published private(set) var lastSavedID: UUID?
+    @Published private(set) var isCompanionAppInstalled = false
+    @Published private(set) var isReachable = false
+    @Published private(set) var transferError: String?
 
     private let logger = Logger(subsystem: "com.burness.wristnote.watchkitapp", category: "recording")
     private let fileManager = FileManager.default
@@ -51,8 +54,25 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         phase == .recording
     }
 
+    var transferStatusText: String {
+        if pendingCount == 0 {
+            return "iPhone 已收到"
+        }
+        if !isCompanionAppInstalled {
+            return "等待 iPhone 上的腕录 App"
+        }
+        if let transferError {
+            return "传输失败：\(transferError)"
+        }
+        if isReachable {
+            return "正在传给 iPhone…"
+        }
+        return "已排队，等待连接 iPhone"
+    }
+
     func handleActivation() {
         refreshPendingCount()
+        refreshSessionState()
         sendPendingRecordings()
         if phase == .recording {
             elapsed = recorder?.currentTime ?? elapsed
@@ -228,6 +248,14 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         session.delegate = self
         session.activate()
         self.session = session
+        refreshSessionState()
+        print("WristNoteWatch: configured WCSession, activationState=\(session.activationState.rawValue)")
+    }
+
+    private func refreshSessionState() {
+        guard let session else { return }
+        isCompanionAppInstalled = session.isCompanionAppInstalled
+        isReachable = session.isReachable
     }
 
     private func loadPendingInfos() -> [PendingRecordingInfo] {
@@ -312,12 +340,18 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     }
 
     private func sendPendingRecordings() {
-        guard let session, session.activationState == .activated else { return }
+        let pendingInfos = loadPendingInfos()
+        guard let session, session.activationState == .activated else {
+            print("WristNoteWatch: send skipped: session not activated; pending=\(pendingInfos.count)")
+            return
+        }
         let outstanding = Set(session.outstandingFileTransfers.map {
             $0.file.fileURL.standardizedFileURL
         })
 
-        for info in loadPendingInfos() {
+        print("WristNoteWatch: sendPending pending=\(pendingInfos.count) companionInstalled=\(session.isCompanionAppInstalled) reachable=\(session.isReachable) outstanding=\(session.outstandingFileTransfers.count)")
+
+        for info in pendingInfos {
             let audioURL = pendingDirectory.appendingPathComponent(info.fileName).standardizedFileURL
             guard fileManager.fileExists(atPath: audioURL.path), !outstanding.contains(audioURL) else {
                 continue
@@ -329,6 +363,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
                 audioFileName: info.fileName
             )
             _ = session.transferFile(audioURL, metadata: metadata)
+            print("WristNoteWatch: queued transfer id=\(info.id.uuidString) bytes=\(fileSize(at: audioURL))")
         }
     }
 
@@ -342,7 +377,9 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         let info = loadPendingInfos().first { $0.id == id }
         try? fileManager.removeItem(at: pendingDirectory.appendingPathComponent(info?.fileName ?? "\(id.uuidString).m4a"))
         try? fileManager.removeItem(at: pendingDirectory.appendingPathComponent("\(id.uuidString).json"))
+        transferError = nil
         refreshPendingCount()
+        print("WristNoteWatch: iPhone acknowledged id=\(id.uuidString)")
     }
 
     nonisolated func session(
@@ -352,6 +389,8 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     ) {
         guard error == nil, activationState == .activated else { return }
         Task { @MainActor [weak self] in
+            print("WristNoteWatch: session activated state=\(activationState.rawValue)")
+            self?.refreshSessionState()
             self?.sendPendingRecordings()
         }
     }
@@ -368,6 +407,22 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         }
     }
 
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        Task { @MainActor [weak self] in
+            print("WristNoteWatch: reachability changed reachable=\(session.isReachable)")
+            self?.refreshSessionState()
+            self?.sendPendingRecordings()
+        }
+    }
+
+    nonisolated func sessionCompanionAppInstalledDidChange(_ session: WCSession) {
+        Task { @MainActor [weak self] in
+            print("WristNoteWatch: companion app installed changed=\(session.isCompanionAppInstalled)")
+            self?.refreshSessionState()
+            self?.sendPendingRecordings()
+        }
+    }
+
     nonisolated func session(
         _ session: WCSession,
         didFinish fileTransfer: WCSessionFileTransfer,
@@ -377,9 +432,17 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         // imported. A failed transfer will be retried on the next activation.
         if error != nil {
             Task { @MainActor [weak self] in
+                print("WristNoteWatch: transfer finished error=\(error?.localizedDescription ?? "unknown")")
+                self?.transferError = error?.localizedDescription
                 self?.refreshPendingCount()
             }
+        } else {
+            print("WristNoteWatch: transfer finished without error; waiting for iPhone acknowledgement")
         }
+    }
+
+    private func fileSize(at url: URL) -> Int {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
     }
 }
 

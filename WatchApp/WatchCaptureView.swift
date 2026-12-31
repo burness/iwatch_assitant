@@ -112,7 +112,9 @@ struct WatchCaptureView: View {
                 Text("已保存")
                     .font(.headline)
 
-                Text("稍后在 iPhone 上查看整理结果")
+                Text(controller.pendingCount > 0
+                     ? controller.transferStatusText
+                     : "iPhone 已收到，稍后查看整理结果")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

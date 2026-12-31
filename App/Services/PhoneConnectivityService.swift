@@ -21,6 +21,7 @@ final class PhoneConnectivityService: NSObject, WCSessionDelegate {
         session.delegate = self
         session.activate()
         self.session = session
+        print("WristNotePhone: activating WCSession")
     }
 
     func acknowledge(recordingID: UUID) {
@@ -30,6 +31,7 @@ final class PhoneConnectivityService: NSObject, WCSessionDelegate {
             TransferConstants.recordingID: recordingID.uuidString
         ]
         session.transferUserInfo(payload)
+        print("WristNotePhone: queued ack for \(recordingID.uuidString)")
     }
 
     nonisolated func session(
@@ -37,6 +39,7 @@ final class PhoneConnectivityService: NSObject, WCSessionDelegate {
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
     ) {
+        print("WristNotePhone: session activated state=\(activationState.rawValue) error=\(error?.localizedDescription ?? "nil") paired=\(session.isPaired) watchAppInstalled=\(session.isWatchAppInstalled) reachable=\(session.isReachable)")
         DispatchQueue.main.async { [weak self] in
             self?.onReachabilityChange?(session.isReachable)
         }
@@ -49,6 +52,14 @@ final class PhoneConnectivityService: NSObject, WCSessionDelegate {
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        print("WristNotePhone: reachability changed reachable=\(session.isReachable)")
+        DispatchQueue.main.async { [weak self] in
+            self?.onReachabilityChange?(session.isReachable)
+        }
+    }
+
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        print("WristNotePhone: watch state changed paired=\(session.isPaired) watchAppInstalled=\(session.isWatchAppInstalled) reachable=\(session.isReachable)")
         DispatchQueue.main.async { [weak self] in
             self?.onReachabilityChange?(session.isReachable)
         }
@@ -58,7 +69,10 @@ final class PhoneConnectivityService: NSObject, WCSessionDelegate {
         let metadata = file.metadata ?? [:]
         let idString = metadata[TransferConstants.recordingID] as? String
             ?? file.fileURL.deletingPathExtension().lastPathComponent
-        guard let id = UUID(uuidString: idString) else { return }
+        guard let id = UUID(uuidString: idString) else {
+            print("WristNotePhone: received file without valid recordingID")
+            return
+        }
 
         let startedAt = (metadata[TransferConstants.startedAt] as? String)
             .flatMap { ISO8601DateFormatter().date(from: $0) }
@@ -73,6 +87,7 @@ final class PhoneConnectivityService: NSObject, WCSessionDelegate {
             }
             try FileManager.default.copyItem(at: file.fileURL, to: temporaryURL)
         } catch {
+            print("WristNotePhone: failed to copy incoming file: \(error.localizedDescription)")
             return
         }
 
@@ -83,8 +98,8 @@ final class PhoneConnectivityService: NSObject, WCSessionDelegate {
             temporaryAudioURL: temporaryURL
         )
         DispatchQueue.main.async { [weak self] in
+            print("WristNotePhone: received file for \(id.uuidString), duration=\(duration)")
             self?.onIncomingFile?(incoming)
         }
     }
 }
-
