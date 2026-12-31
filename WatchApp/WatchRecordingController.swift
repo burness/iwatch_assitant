@@ -29,6 +29,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     private var currentID: UUID?
     private var currentFileName: String?
     private var session: WCSession?
+    private var interruptionObserver: NSObjectProtocol?
 
     override init() {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -38,8 +39,10 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
             .appendingPathComponent("PendingRecordings", isDirectory: true)
         super.init()
         try? fileManager.createDirectory(at: pendingDirectory, withIntermediateDirectories: true)
+        recoverInterruptedRecordings()
         refreshPendingCount()
         configureConnectivity()
+        observeAudioInterruptions()
     }
 
     var isRecording: Bool {
@@ -93,6 +96,12 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
             self.currentFileName = fileName
             self.elapsed = 0
             self.phase = .recording
+            writeMetadata(PendingRecordingInfo(
+                id: id,
+                startedAt: started,
+                duration: 0,
+                fileName: fileName
+            ))
             startTimer()
         } catch {
             phase = .failed("无法开始录音。请稍后重试。")
@@ -181,7 +190,9 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     }
 
     private func refreshPendingCount() {
-        pendingCount = loadPendingInfos().count
+        pendingCount = loadPendingInfos().filter { info in
+            fileManager.fileExists(atPath: pendingDirectory.appendingPathComponent(info.fileName).path)
+        }.count
     }
 
     // MARK: - WatchConnectivity
@@ -207,6 +218,72 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
                 return try? JSONDecoder().decode(PendingRecordingInfo.self, from: data)
             }
             .sorted { $0.startedAt < $1.startedAt }
+    }
+
+    private func recoverInterruptedRecordings() {
+        let files = (try? fileManager.contentsOfDirectory(
+            at: pendingDirectory,
+            includingPropertiesForKeys: [.creationDateKey]
+        )) ?? []
+
+        for infoURL in files where infoURL.pathExtension == "json" {
+            let audioURL = infoURL.deletingPathExtension().appendingPathExtension("m4a")
+            guard fileManager.fileExists(atPath: audioURL.path) else {
+                try? fileManager.removeItem(at: infoURL)
+                continue
+            }
+            guard var info = loadInfo(from: infoURL),
+                  info.duration <= 0,
+                  let duration = audioDuration(of: audioURL) else {
+                continue
+            }
+            info.duration = duration
+            writeMetadata(info)
+        }
+
+        let knownFileNames = Set(loadPendingInfos().map(\.fileName))
+        for audioURL in files where audioURL.pathExtension == "m4a" {
+            guard !knownFileNames.contains(audioURL.lastPathComponent),
+                  let id = UUID(uuidString: audioURL.deletingPathExtension().lastPathComponent) else {
+                continue
+            }
+            let creationDate = (try? audioURL.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+            writeMetadata(PendingRecordingInfo(
+                id: id,
+                startedAt: creationDate,
+                duration: audioDuration(of: audioURL) ?? 0,
+                fileName: audioURL.lastPathComponent
+            ))
+        }
+    }
+
+    private func audioDuration(of url: URL) -> TimeInterval? {
+        guard let audioFile = try? AVAudioFile(forReading: url),
+              audioFile.fileFormat.sampleRate > 0 else {
+            return nil
+        }
+        return Double(audioFile.length) / audioFile.fileFormat.sampleRate
+    }
+
+    private func loadInfo(from url: URL) -> PendingRecordingInfo? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(PendingRecordingInfo.self, from: data)
+    }
+
+    private func observeAudioInterruptions() {
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] notification in
+            guard let typeValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: typeValue) == .began else {
+                return
+            }
+            Task { @MainActor [weak self] in
+                self?.stopRecording()
+            }
+        }
     }
 
     private func sendPendingRecordings() {
