@@ -1,0 +1,76 @@
+name: WristNote
+
+options:
+  bundleIdPrefix: com.burness
+  deploymentTarget:
+    iOS: "27.0"
+    watchOS: "27.0"
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+  xcodeVersion: "27.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+packages:
+  WristNoteCore:
+    path: Packages/WristNoteCore
+
+targets:
+  WristNote:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: WristNoteCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 腕录
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSMicrophoneUsageDescription: 腕录需要麦克风来录下你主动开始的内容。
+        NSSpeechRecognitionUsageDescription: 腕录需要语音识别来把录音转写为文字。
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.burness.wristnote
+        PRODUCT_NAME: WristNote
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  WristNoteWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: WatchApp
+    dependencies:
+      - package: WristNoteCore
+    info:
+      path: WatchApp/Info.plist
+      properties:
+        CFBundleDisplayName: 腕录
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.burness.wristnote
+        NSMicrophoneUsageDescription: 腕录需要麦克风来录下你主动开始的内容。
+        UIBackgroundModes:
+          - audio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.burness.wristnote.watchkitapp
+        PRODUCT_NAME: WristNoteWatch
+        TARGETED_DEVICE_FAMILY: "4"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -20,10 +20,11 @@ xcuserdata/
 *.xccheckout
 *.xcscmblueprint
 .swiftpm/
+.build/
+Packages/*/.build/
 
 # Local configuration and secrets
 Secrets.xcconfig
 Local.xcconfig
 .env
 .env.*
-

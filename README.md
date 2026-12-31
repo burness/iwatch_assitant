@@ -15,6 +15,9 @@
 
 ## 当前状态
 
+- **工程脚手架**：已完成
+  - 可构建的 iOS App、watchOS App、`WristNoteCore` Swift Package
+  - 模型、摘要 JSON 解析、格式化与提示词的单元测试
 - **M0 / 技术验证**：进行中
   - [ ] 验证 Apple Watch 录音与后台音频
   - [ ] 验证 WatchConnectivity 传到 iPhone
@@ -45,6 +48,16 @@
 
 - macOS + Xcode 27
 - Swift / SwiftUI
+- XcodeGen（`brew install xcodegen`）
 - 目标设备信息待确认；先以 watchOS 27 / iOS 27 模拟器与可用的真机进行验证
 
-构建和运行方式会在 Xcode 工程加入后补充。
+## 开发命令
+
+```bash
+make project      # 从 project.yml 生成 WristNote.xcodeproj
+make test         # 运行 WristNoteCore 单元测试
+make build-ios    # 构建 iPhone 模拟器版本
+make build-watch  # 构建 watchOS 通用设备版本
+```
+
+`project.yml` 是工程配置的源文件；修改后重新运行 `make project`，并提交生成后的 Xcode 工程。
