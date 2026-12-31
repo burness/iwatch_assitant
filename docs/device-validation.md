@@ -5,7 +5,7 @@
 | 设备 | 系统 | 备注 |
 |---|---|---|
 | iPhone 18 Pro | iOS 27.3 | 已开启 Apple 智能；Xcode 已识别，开发者模式已开启 |
-| Apple Watch Series 12 | 待确认 | 用户确认型号；watchOS 版本待确认 |
+| Apple Watch Series 12 | watchOS 27.3.1 | 已与 Device Hub 配对，已安装腕录 Watch App |
 
 已验证的 iPhone 连接信息（`xcrun devicectl device info details`）：
 
@@ -31,15 +31,41 @@ com.burness.wristnote   0.1.0   1
 
 `devicectl` 也列出了正在运行的 `WristNote` 进程。**iPhone 侧首次真机安装已成功。**
 
-### 现在的阻塞：Apple Watch 还没有出现在 Xcode 中
+### Apple Watch 已完成配对与安装
+
+- 通过 Device Hub → **Pair Nearby Device…**，从手表主动发起与
+  `babelucas的Mac Mini` 的点按配对；配对成功。
+- watchOS 版本：**27.3.1**；watchOS 27 的流程需要在手表的
+  **设置 → 隐私与安全性 → 开发者模式 → Pair with …** 中点 Mac 名称。
+- Xcode 已识别手表，并把 Scheme 切到 `WristNoteWatch`、Destination
+  选到 Apple Watch Series 12。
+- 已完成 OS library symbols 的复制与提取，Xcode 安装成功。
+  `xcrun devicectl device info apps` 对 Apple Watch 返回：
+
+```text
+com.burness.wristnote.watchkitapp   0.1.0   1
+```
+
+  手表上也能看到 `WristNoteWatchWidget.appex` 运行中的进程。
+
+### 现在的阻塞：桌面和手表都锁定了
+
+- 安装后期 macOS 锁屏，Cua 返回 `SESSION_LOCKED`，按规则停止桌面操作。
+- 用 `xcrun devicectl device process launch` 启动手表 App 被拒绝：
+
+```text
+The request was denied ... Unable to launch ... because the device was not,
+or could not be, unlocked
+```
+
+需要用户解锁 Mac，并在手腕上解锁 Apple Watch（并保持亮屏）。
+
+### 配对前遇到的旧问题（已过去）
 
 - `xcrun xctrace list devices` 和 `xcodebuild -showdestinations -scheme WristNoteWatch`
   都只看到 iPhone，没有 Apple Watch。
 - Xcode 控制台输出：`WCSession counterpart app not installed`，表示手表端 App
   还没有安装。
-- 需要用户：在 Apple Watch 上打开 **设置 → 隐私与安全性 → 开发者模式**，
-  开启并重启；确保手表在充电、靠近 iPhone、已解锁。然后确认 watchOS 版本。
-- 还要确认 iPhone 的 Watch App 中「腕录」已打开「在 Apple Watch 上显示 App」。
 
 另外：
 
@@ -52,7 +78,8 @@ com.burness.wristnote   0.1.0   1
 
 - [x] iPhone 18 Pro：Xcode 成功签名并安装 WristNote
 - [ ] 在 iPhone 上授权本机 AI 摘要，确认 Foundation Models 可用
-- [ ] Apple Watch 出现在 Xcode，并安装 WristNote Watch App
+- [x] Apple Watch 出现在 Xcode，并安装 WristNote Watch App
+- [ ] 解锁 Mac 与 Apple Watch，启动 Watch App 并完成首次麦克风授权
 - [ ] 在 Apple Watch 上首次授权麦克风
 - [ ] 从表盘 complication 点按，直接进入录音状态
 - [ ] 真实会议录音 30–45 分钟

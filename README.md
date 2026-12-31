@@ -76,9 +76,9 @@
 - macOS + Xcode 27
 - Swift / SwiftUI
 - XcodeGen（`brew install xcodegen`）
-- 目标设备：**iPhone 18 Pro（iOS 27.3，已开启 Apple 智能）**、**Apple Watch Series 12**
-- watchOS 版本待确认；iPhone 侧真机安装已成功，当前卡在 Apple Watch 的 Xcode
-  设备发现 / 手表端 App 安装，详见 [真机验证记录](docs/device-validation.md)
+- 目标设备：**iPhone 18 Pro（iOS 27.3，已开启 Apple 智能）**、**Apple Watch Series 12（watchOS 27.3.1）**
+- 两侧的 WristNote 都已安装到真机；当前只需解锁 Mac 与手表，启动手表 App
+  完成首次授权，详见 [真机验证记录](docs/device-validation.md)
 
 ## 开发命令
 
