@@ -29,6 +29,10 @@ struct WatchCaptureView: View {
                 controller.handleActivation()
             }
         }
+        .onOpenURL { url in
+            guard url.scheme == "wristnote", url.host == "record" else { return }
+            Task { await controller.startRecording() }
+        }
     }
 
     private var idleView: some View {
@@ -170,4 +174,3 @@ struct WatchCaptureView: View {
         }
     }
 }
-

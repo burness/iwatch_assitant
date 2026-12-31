@@ -15,9 +15,13 @@
 
 ## 当前界面
 
-| 记录列表 | 整理结果 |
+| 引导 | 记录列表 |
 |---|---|
-| ![腕录 iPhone 记录列表](docs/screenshots/ios-library.png) | ![腕录 iPhone 整理结果](docs/screenshots/ios-summary.png) |
+| ![腕录引导页](docs/screenshots/ios-onboarding.png) | ![腕录 iPhone 记录列表](docs/screenshots/ios-library.png) |
+
+| 整理结果 | 设置 |
+|---|---|
+| ![腕录 iPhone 整理结果](docs/screenshots/ios-summary.png) | ![腕录设置页](docs/screenshots/ios-settings.png) |
 
 截图由模拟器 + `-demo` 调试样本数据生成，用于检查界面与信息层级，不代表真机上的真实 AI 输出。
 
@@ -29,7 +33,9 @@
 - **主链路（代码已接通，待真机验证）**：
   - Watch 录音 → 本地待同步 → WatchConnectivity → iPhone 收件箱
   - iPhone 本地转写（SpeechAnalyzer）→ 本地摘要（Foundation Models）
-  - 列表 / 详情 / 原文时间戳 / 重试 / 待办勾选 / 删除
+  - 列表 / 详情 / 原文时间戳 / 重试 / 待办勾选 / 重命名 / 删除
+  - 首次引导与录音同意提示、设置页、清空全部
+  - Watch 表盘 complication / Smart Stack：点按直接开始录音
 - **M0 / 技术验证**：进行中
   - [ ] 验证 Apple Watch 录音与后台音频
   - [ ] 验证 WatchConnectivity 传到 iPhone

@@ -61,6 +61,8 @@ targets:
       - path: WatchApp
     dependencies:
       - package: WristNoteCore
+      - target: WristNoteWatchWidget
+        embed: true
     info:
       path: WatchApp/Info.plist
       properties:
@@ -72,6 +74,10 @@ targets:
         NSMicrophoneUsageDescription: 腕录需要麦克风来录下你主动开始的内容。
         UIBackgroundModes:
           - audio
+        CFBundleURLTypes:
+          - CFBundleURLName: com.burness.wristnote.record
+            CFBundleURLSchemes:
+              - wristnote
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.burness.wristnote.watchkitapp
@@ -93,6 +99,28 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/WristNote.app/WristNote"
         BUNDLE_LOADER: "$(TEST_HOST)"
+
+  WristNoteWatchWidget:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: WatchWidget
+    dependencies:
+      - package: WristNoteCore
+    info:
+      path: WatchWidget/Info.plist
+      properties:
+        CFBundleDisplayName: 腕录
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.burness.wristnote.watchkitapp.wristnotewidget
+        PRODUCT_NAME: WristNoteWatchWidget
+        TARGETED_DEVICE_FAMILY: "4"
+        APPLICATION_EXTENSION_API_ONLY: YES
 
 schemes:
   WristNote:

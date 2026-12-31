@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00696F44424F251AD6106701 /* WristNoteWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E193DB56AB12547566B27CF /* WristNoteWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		04B51B6BC22B571C2B143B80 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CB8466F119E62D068BDBBF7 /* AppModel.swift */; };
 		061A58FF0447DB16D22E54D0 /* WatchCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB08A1FE3BC1DC0B89A3903 /* WatchCaptureView.swift */; };
 		0B444782921720844F25DC80 /* DebugRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 275136F809AF5DDEF9E6E0B7 /* DebugRootView.swift */; };
@@ -20,6 +21,7 @@
 		447E4BE608D54008E72C18FE /* meeting_test.m4a in Resources */ = {isa = PBXBuildFile; fileRef = E515C58D55B85481EF110A54 /* meeting_test.m4a */; };
 		513CC2C794E417B046F5377C /* RecordingDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 264A600A643926314F93B5C1 /* RecordingDetailView.swift */; };
 		5B1278F20109BD65E63E3001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF44DDE5FF5D7C544C19D6B2 /* SettingsView.swift */; };
+		5EC8DCCF98F6FD895EA462F1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CEE95E09A5C69EC92D8E28EA /* Assets.xcassets */; };
 		6059826243D9C11DF69F5B70 /* WatchRecordingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF4F3E15B647B5E9992E7380 /* WatchRecordingController.swift */; };
 		6C38A6635C3EFF9F10615654 /* WristNoteWatch.app in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 9AE60E45315F6981E3F1C499 /* WristNoteWatch.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		709729E465C10DCA61E4FE24 /* RecordingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2AD516894D8CFD60AA81D1 /* RecordingStore.swift */; };
@@ -27,11 +29,14 @@
 		7B0520EC5CE524878E99A23C /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0ABDEA77C012665E25C87609 /* WristNoteCore */; };
 		93258ED8894DA95657C9F99D /* WristNoteTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */; };
 		963BAB5E8545C535C030D756 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67970149EF4F6A663F46CE6F /* OnboardingView.swift */; };
+		9A110F791EBE138B085EC9C6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CF1AF55ADE56D6135DAB8B26 /* Assets.xcassets */; };
 		A0815141BDB1D656716AFBA2 /* TranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37561BC408A601485C85A056 /* TranscriptionService.swift */; };
 		A5168B0E67D00C1A5A17BB7E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6F5BE70DD925FAF877D2C78 /* RootView.swift */; };
 		B7E54C2CA577F6AAED3D39AB /* TranscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470E6EDBF132E5C09AEF9CC3 /* TranscriptionServiceTests.swift */; };
+		D6A2514DB3CF8951BB1EF9AD /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5B1E7AA73ED4D53DE424D5A3 /* WristNoteCore */; };
 		D9789ED4591B1DB9B8AEC531 /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = BE8591F8D9DD43E2B31FA022 /* WristNoteCore */; };
 		E26CD0FECC17A803B7FA7C74 /* FoundationModelsSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D8AC52438540ACA9D54700 /* FoundationModelsSummaryService.swift */; };
+		FF31674863F49D47CFAAC818 /* WristNoteWatchWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0235070F37551C4D5A82F2EE /* WristNoteWatchWidget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -49,9 +54,27 @@
 			remoteGlobalIDString = D08B9DF2D44C480F3DB9EEDD;
 			remoteInfo = WristNoteWatch;
 		};
+		9F26BAC8F98EA2A63E357CE3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 795C29EC3DBF9EFFB66E0A81 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4954C22735BF0A0A7BD7761F;
+			remoteInfo = WristNoteWatchWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		3B1381BF191EA29F5BAD4866 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				00696F44424F251AD6106701 /* WristNoteWatchWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9B08C121E2C6D237D0DCE16F /* Embed Dependencies */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -66,6 +89,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0235070F37551C4D5A82F2EE /* WristNoteWatchWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WristNoteWatchWidget.swift; sourceTree = "<group>"; };
 		09605FEC5EDAB88C85C1FC7E /* WristNote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WristNote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		135EF8A525C5134B89D70004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		264A600A643926314F93B5C1 /* RecordingDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingDetailView.swift; sourceTree = "<group>"; };
@@ -79,6 +103,8 @@
 		63A967B57AA65CCF1502CA77 /* RecordingProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingProcessor.swift; sourceTree = "<group>"; };
 		67970149EF4F6A663F46CE6F /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		6C2AD516894D8CFD60AA81D1 /* RecordingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStore.swift; sourceTree = "<group>"; };
+		7975CDBF06315FDB0BAF9C8F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7E193DB56AB12547566B27CF /* WristNoteWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WristNoteWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AF81BCA54BE7EE8D47AFE24 /* WristNoteCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WristNoteCore; path = Packages/WristNoteCore; sourceTree = SOURCE_ROOT; };
 		94091BD1BA58B9DFAE0BAD91 /* RecordingLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingLibraryView.swift; sourceTree = "<group>"; };
 		9AE60E45315F6981E3F1C499 /* WristNoteWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WristNoteWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -87,6 +113,8 @@
 		C1C7671D4D343436ECAC5AC9 /* WristNoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WristNoteApp.swift; sourceTree = "<group>"; };
 		C6F389E4FA2BE017BC1E1013 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		C6F5BE70DD925FAF877D2C78 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		CEE95E09A5C69EC92D8E28EA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CF1AF55ADE56D6135DAB8B26 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CF44DDE5FF5D7C544C19D6B2 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WristNoteTheme.swift; sourceTree = "<group>"; };
 		E515C58D55B85481EF110A54 /* meeting_test.m4a */ = {isa = PBXFileReference; path = meeting_test.m4a; sourceTree = "<group>"; };
@@ -120,6 +148,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		93C54C323903830892C63AD5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D6A2514DB3CF8951BB1EF9AD /* WristNoteCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -132,10 +168,20 @@
 			path = WristNoteTests;
 			sourceTree = "<group>";
 		};
+		36F9DE79A40E591762D816E4 /* WatchWidget */ = {
+			isa = PBXGroup;
+			children = (
+				7975CDBF06315FDB0BAF9C8F /* Info.plist */,
+				0235070F37551C4D5A82F2EE /* WristNoteWatchWidget.swift */,
+			);
+			path = WatchWidget;
+			sourceTree = "<group>";
+		};
 		3E63110BBEDF916F356D11B5 /* App */ = {
 			isa = PBXGroup;
 			children = (
 				4CB8466F119E62D068BDBBF7 /* AppModel.swift */,
+				CF1AF55ADE56D6135DAB8B26 /* Assets.xcassets */,
 				275136F809AF5DDEF9E6E0B7 /* DebugRootView.swift */,
 				135EF8A525C5134B89D70004 /* Info.plist */,
 				67970149EF4F6A663F46CE6F /* OnboardingView.swift */,
@@ -157,6 +203,7 @@
 				09605FEC5EDAB88C85C1FC7E /* WristNote.app */,
 				4635CC75E64A3373F715FD38 /* WristNoteTests.xctest */,
 				9AE60E45315F6981E3F1C499 /* WristNoteWatch.app */,
+				7E193DB56AB12547566B27CF /* WristNoteWatchWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -176,6 +223,7 @@
 		73ADD7A0467DF37E594CC3E2 /* WatchApp */ = {
 			isa = PBXGroup;
 			children = (
+				CEE95E09A5C69EC92D8E28EA /* Assets.xcassets */,
 				3C11D0518E94E300D4BDF482 /* Info.plist */,
 				AAB08A1FE3BC1DC0B89A3903 /* WatchCaptureView.swift */,
 				EF4F3E15B647B5E9992E7380 /* WatchRecordingController.swift */,
@@ -199,6 +247,7 @@
 				DE271F4AD856FC60B992C620 /* Packages */,
 				79D2113DC52EEC43F545004B /* Tests */,
 				73ADD7A0467DF37E594CC3E2 /* WatchApp */,
+				36F9DE79A40E591762D816E4 /* WatchWidget */,
 				4AC08934865A4508339AF18D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -228,6 +277,7 @@
 			buildConfigurationList = A1CDD7B57E43CED1F6A106C1 /* Build configuration list for PBXNativeTarget "WristNote" */;
 			buildPhases = (
 				118A381D04807B63C53FFA80 /* Sources */,
+				34C6C6CDD125C787BD051DE1 /* Resources */,
 				32BC5107E1866BC41CC8DE91 /* Frameworks */,
 				9B08C121E2C6D237D0DCE16F /* Embed Dependencies */,
 			);
@@ -243,6 +293,25 @@
 			productName = WristNote;
 			productReference = 09605FEC5EDAB88C85C1FC7E /* WristNote.app */;
 			productType = "com.apple.product-type.application";
+		};
+		4954C22735BF0A0A7BD7761F /* WristNoteWatchWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A46E423C62CC79102A7C1BD1 /* Build configuration list for PBXNativeTarget "WristNoteWatchWidget" */;
+			buildPhases = (
+				9AE31A071F79DCED245F1FA8 /* Sources */,
+				93C54C323903830892C63AD5 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WristNoteWatchWidget;
+			packageProductDependencies = (
+				5B1E7AA73ED4D53DE424D5A3 /* WristNoteCore */,
+			);
+			productName = WristNoteWatchWidget;
+			productReference = 7E193DB56AB12547566B27CF /* WristNoteWatchWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		96F3882E4D99BDD86F9E4D0F /* WristNoteTests */ = {
 			isa = PBXNativeTarget;
@@ -270,11 +339,14 @@
 			buildConfigurationList = 7639C00186F7487A3DC2DBE7 /* Build configuration list for PBXNativeTarget "WristNoteWatch" */;
 			buildPhases = (
 				CFF7D25D0766091413BA8958 /* Sources */,
+				E99772B26BEACA2B2DC9EEA3 /* Resources */,
 				083947F88E482B8614FE9EE6 /* Frameworks */,
+				3B1381BF191EA29F5BAD4866 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B6239C63E5706FF1686DB572 /* PBXTargetDependency */,
 			);
 			name = WristNoteWatch;
 			packageProductDependencies = (
@@ -294,6 +366,9 @@
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					1CA825C42BBFC03C1420A505 = {
+						ProvisioningStyle = Automatic;
+					};
+					4954C22735BF0A0A7BD7761F = {
 						ProvisioningStyle = Automatic;
 					};
 					96F3882E4D99BDD86F9E4D0F = {
@@ -324,6 +399,7 @@
 				1CA825C42BBFC03C1420A505 /* WristNote */,
 				D08B9DF2D44C480F3DB9EEDD /* WristNoteWatch */,
 				96F3882E4D99BDD86F9E4D0F /* WristNoteTests */,
+				4954C22735BF0A0A7BD7761F /* WristNoteWatchWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -335,6 +411,22 @@
 			files = (
 				14B4377567965EBAB2288FAC /* README.md in Resources */,
 				447E4BE608D54008E72C18FE /* meeting_test.m4a in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		34C6C6CDD125C787BD051DE1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A110F791EBE138B085EC9C6 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E99772B26BEACA2B2DC9EEA3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5EC8DCCF98F6FD895EA462F1 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -360,6 +452,14 @@
 				A0815141BDB1D656716AFBA2 /* TranscriptionService.swift in Sources */,
 				2B3BCD7519EE86559E44E1F1 /* WristNoteApp.swift in Sources */,
 				93258ED8894DA95657C9F99D /* WristNoteTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9AE31A071F79DCED245F1FA8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FF31674863F49D47CFAAC818 /* WristNoteWatchWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -393,6 +493,11 @@
 			isa = PBXTargetDependency;
 			target = D08B9DF2D44C480F3DB9EEDD /* WristNoteWatch */;
 			targetProxy = 7816120C0D3035F29A2E2763 /* PBXContainerItemProxy */;
+		};
+		B6239C63E5706FF1686DB572 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4954C22735BF0A0A7BD7761F /* WristNoteWatchWidget */;
+			targetProxy = 9F26BAC8F98EA2A63E357CE3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -481,6 +586,24 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WristNote.app/WristNote";
 			};
 			name = Debug;
+		};
+		1CA103986EA422FC8D38FFA3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = WatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.burness.wristnote.watchkitapp.wristnotewidget;
+				PRODUCT_NAME = WristNoteWatchWidget;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
 		};
 		2791BA473C0A744806B78927 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -611,6 +734,24 @@
 			};
 			name = Release;
 		};
+		D4423DDC547770289FCB7356 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = WatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.burness.wristnote.watchkitapp.wristnotewidget;
+				PRODUCT_NAME = WristNoteWatchWidget;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
 		F8995D0511E33EB9B465F4A2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -654,6 +795,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		A46E423C62CC79102A7C1BD1 /* Build configuration list for PBXNativeTarget "WristNoteWatchWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D4423DDC547770289FCB7356 /* Debug */,
+				1CA103986EA422FC8D38FFA3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		E030E57AC0F374EFCAB01119 /* Build configuration list for PBXProject "WristNote" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -674,6 +824,10 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		0ABDEA77C012665E25C87609 /* WristNoteCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WristNoteCore;
+		};
+		5B1E7AA73ED4D53DE424D5A3 /* WristNoteCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WristNoteCore;
 		};
