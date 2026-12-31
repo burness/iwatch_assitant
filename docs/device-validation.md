@@ -14,39 +14,45 @@
 - Developer Mode：Enabled
 - 连接：localNetwork，已配对
 
-## 当前阻塞
+## 当前进度（2026-12-31）
 
-2026-12-31 尝试真机签名构建时，Xcode 报：
+用户登录 Xcode 后，Xcode 已自动创建以下 provisioning profile：
+
+- `com.burness.wristnote`
+- `com.burness.wristnote.watchkitapp`
+- `com.burness.wristnote.watchkitapp.wristnotewidget`
+
+Team 为 `Q5R9NVUS69`。Xcode 窗口显示 WristNote 正在 iPhone 上运行；
+`xcrun devicectl device info apps` 也确认：
 
 ```text
-No Accounts: Add a new account in Accounts settings.
-No profiles for 'com.burness.wristnote' were found
-No profiles for 'com.burness.wristnote.watchkitapp' were found
-No profiles for 'com.burness.wristnote.watchkitapp.wristnotewidget' were found
+com.burness.wristnote   0.1.0   1
 ```
 
-`security find-identity -v -p codesigning` 也没有可用身份。  
-因此现在可以完成模拟器与未签名 archive 验证，但**还不能安装到真机**。
+`devicectl` 也列出了正在运行的 `WristNote` 进程。**iPhone 侧首次真机安装已成功。**
 
-### 需要用户完成
+### 现在的阻塞：Apple Watch 还没有出现在 Xcode 中
 
-1. 打开 Xcode → Settings → Accounts，登录 Apple ID。
-2. 确认团队 `Q5R9NVUS69` 可用（该 Team ID 来自本机已有的
-   `com.babelucas.healthbriefing` provisioning profile）。
-3. 如团队不同，告诉我正确的 Team ID；我会替换 `project.yml` 中的
-   `DEVELOPMENT_TEAM`。
+- `xcrun xctrace list devices` 和 `xcodebuild -showdestinations -scheme WristNoteWatch`
+  都只看到 iPhone，没有 Apple Watch。
+- Xcode 控制台输出：`WCSession counterpart app not installed`，表示手表端 App
+  还没有安装。
+- 需要用户：在 Apple Watch 上打开 **设置 → 隐私与安全性 → 开发者模式**，
+  开启并重启；确保手表在充电、靠近 iPhone、已解锁。然后确认 watchOS 版本。
+- 还要确认 iPhone 的 Watch App 中「腕录」已打开「在 Apple Watch 上显示 App」。
 
-登录后我可以执行：
+另外：
 
-```bash
-xcodebuild -project WristNote.xcodeproj -scheme WristNote \
-  -destination 'platform=iOS,id=<iPhone 的 devicectl 标识>' \
-  -allowProvisioningUpdates build
-```
+- `xcrun devicectl device capture screenshot` 目前得到黑屏图，像是 iPhone
+  处于锁屏/息屏状态；做 iPhone 界面真机检查时需要解锁并保持亮屏。
+- `xcodebuild` CLI 仍报 `No Accounts`，但 Xcode GUI 已成功签名并安装
+  iPhone App。当前用 Xcode GUI 运行即可；CLI 签名环境问题后续排查。
 
 ## M0 真机验收清单
 
+- [x] iPhone 18 Pro：Xcode 成功签名并安装 WristNote
 - [ ] 在 iPhone 上授权本机 AI 摘要，确认 Foundation Models 可用
+- [ ] Apple Watch 出现在 Xcode，并安装 WristNote Watch App
 - [ ] 在 Apple Watch 上首次授权麦克风
 - [ ] 从表盘 complication 点按，直接进入录音状态
 - [ ] 真实会议录音 30–45 分钟

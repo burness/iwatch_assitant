@@ -77,8 +77,8 @@
 - Swift / SwiftUI
 - XcodeGen（`brew install xcodegen`）
 - 目标设备：**iPhone 18 Pro（iOS 27.3，已开启 Apple 智能）**、**Apple Watch Series 12**
-- watchOS 版本待确认；当前主要阻塞是 Xcode 尚未登录 Apple ID，
-  详见 [真机验证记录](docs/device-validation.md)
+- watchOS 版本待确认；iPhone 侧真机安装已成功，当前卡在 Apple Watch 的 Xcode
+  设备发现 / 手表端 App 安装，详见 [真机验证记录](docs/device-validation.md)
 
 ## 开发命令
 
