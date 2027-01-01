@@ -37,6 +37,11 @@ final class AppModel: ObservableObject {
             self?.handleIncoming(file, acknowledgePhone: false) ?? false
         }
         connectivity.activate()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-localSyncAutoStart") {
+            localSync.start()
+        }
+        #endif
         applyRetentionPolicy()
         resumeUnfinished()
     }

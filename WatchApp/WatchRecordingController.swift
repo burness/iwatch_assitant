@@ -119,6 +119,12 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         refreshPendingCount()
         refreshSessionState()
         sendPendingRecordings()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-localSyncAutoStart"),
+           localSyncPhase == .idle {
+            startLocalSync()
+        }
+        #endif
         if phase == .recording {
             elapsed = recorder?.currentTime ?? elapsed
         }
@@ -514,7 +520,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
 
     private func handleLocalSyncBrowseResults(_ results: Set<NWBrowser.Result>) {
         guard isLocalSyncActive, localSyncConnection == nil,
-              let endpoint = results.first?.endpoint else { return }
+              let endpoint = localSyncEndpoint(from: results) else { return }
 
         localSyncBrowser?.stateUpdateHandler = nil
         localSyncBrowser?.browseResultsChangedHandler = nil
@@ -524,12 +530,23 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         let parameters = NWParameters.tcp
         parameters.includePeerToPeer = true
         let connection = NWConnection(to: endpoint, using: parameters)
-        print("WristNoteWatch: local sync found iPhone endpoint")
+        print("WristNoteWatch: local sync found iPhone endpoint \(endpoint)")
         connection.stateUpdateHandler = { [weak self] newState in
             Task { @MainActor in self?.handleLocalSyncConnectionState(newState) }
         }
         connection.start(queue: .main)
         localSyncConnection = connection
+    }
+
+    private func localSyncEndpoint(from results: Set<NWBrowser.Result>) -> NWEndpoint? {
+        for result in results {
+            if case let .service(name: name, type: _, domain: _, interface: _) = result.endpoint,
+               let service = LocalSyncService(serviceName: name),
+               let port = NWEndpoint.Port(rawValue: service.port) {
+                return .hostPort(host: NWEndpoint.Host(service.ipv4), port: port)
+            }
+        }
+        return results.first?.endpoint
     }
 
     private func handleLocalSyncConnectionState(_ newState: NWConnection.State) {
@@ -538,8 +555,13 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         case .ready:
             print("WristNoteWatch: local sync connected")
             sendNextLocalSyncFile()
-        case .failed(let error), .waiting(let error):
+        case .failed(let error):
             failLocalSync("无法连接 iPhone：\(error.localizedDescription)")
+        case .waiting(let error):
+            // NWConnection uses .waiting for recoverable conditions. On
+            // watchOS this can happen briefly while the Wi-Fi path comes up;
+            // canceling here would abort the only working route.
+            print("WristNoteWatch: local sync waiting: \(error.localizedDescription)")
         default:
             break
         }

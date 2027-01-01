@@ -83,3 +83,41 @@ public enum LocalSyncProtocolError: Error, LocalizedError, Equatable {
         }
     }
 }
+
+/// The Bonjour instance name carries the IPv4 address and port. WatchOS has
+/// been observed to leave NWConnection stuck in `.preparing` when it is given
+/// the Bonjour service endpoint itself; connecting to an explicit host/port
+/// avoids that path.
+public struct LocalSyncService: Equatable, Sendable {
+    public static let namePrefix = "WristNote-"
+
+    public let ipv4: String
+    public let port: UInt16
+
+    public init(ipv4: String, port: UInt16) {
+        self.ipv4 = ipv4
+        self.port = port
+    }
+
+    public init?(serviceName: String) {
+        guard serviceName.hasPrefix(Self.namePrefix) else { return nil }
+        let body = serviceName.dropFirst(Self.namePrefix.count)
+        let parts = body.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 5,
+              let port = UInt16(parts[4]),
+              parts.prefix(4).allSatisfy({ part in
+                  guard let octet = UInt8(part) else { return false }
+                  return String(octet) == String(part)
+              }) else {
+            return nil
+        }
+        self.init(
+            ipv4: parts.prefix(4).joined(separator: "."),
+            port: port
+        )
+    }
+
+    public var serviceName: String {
+        Self.namePrefix + ipv4.replacingOccurrences(of: ".", with: "-") + "-\(port)"
+    }
+}

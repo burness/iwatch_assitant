@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import Darwin
 import WristNoteCore
 
 /// Listens on the local network for the Watch's Wi-Fi fallback client.
@@ -59,14 +60,24 @@ final class PhoneLocalSyncServer: ObservableObject {
     func start() {
         guard listener == nil else { return }
         receivedCount = 0
+        guard let ipv4 = localIPv4Address() else {
+            state = .failed("iPhone 未连接 Wi‑Fi，无法开启直传")
+            return
+        }
+        let port = UInt16.random(in: 50_000...60_000)
+        guard let nwPort = NWEndpoint.Port(rawValue: port) else {
+            state = .failed("无法选择本地直传端口")
+            return
+        }
         lastMessage = "等待 Apple Watch 连接…"
         let parameters = NWParameters.tcp
         parameters.includePeerToPeer = true
 
         do {
-            let listener = try NWListener(using: parameters)
+            let listener = try NWListener(using: parameters, on: nwPort)
+            let service = LocalSyncService(ipv4: ipv4, port: port)
             listener.service = NWListener.Service(
-                name: "WristNote-\(UUID().uuidString.prefix(6))",
+                name: service.serviceName,
                 type: LocalSyncProtocol.serviceType
             )
             listener.stateUpdateHandler = { [weak self] newState in
@@ -77,7 +88,7 @@ final class PhoneLocalSyncServer: ObservableObject {
             }
             self.listener = listener
             state = .waiting
-            print("WristNotePhone: local sync listener starting")
+            print("WristNotePhone: local sync listener starting ip=\(ipv4) port=\(port)")
             listener.start(queue: queue)
         } catch {
             lastMessage = "无法启动本地直连：\(error.localizedDescription)"
@@ -331,5 +342,41 @@ final class PhoneLocalSyncServer: ObservableObject {
             try? FileManager.default.removeItem(at: url)
         }
         receivers.removeValue(forKey: ObjectIdentifier(receiver.connection))
+    }
+
+    /// The Bonjour instance name must include an address that the Watch can
+    /// use directly. Prefer Wi-Fi (en0) over other interfaces on the phone.
+    private func localIPv4Address() -> String? {
+        var addressPointer: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&addressPointer) == 0, let first = addressPointer else {
+            return nil
+        }
+        defer { freeifaddrs(first) }
+
+        var candidates: [(name: String, address: String)] = []
+        var pointer: UnsafeMutablePointer<ifaddrs>? = first
+        while let current = pointer {
+            defer { pointer = current.pointee.ifa_next }
+            guard let address = current.pointee.ifa_addr,
+                  address.pointee.sa_family == UInt8(AF_INET) else { continue }
+
+            let name = String(cString: current.pointee.ifa_name)
+            if name.hasPrefix("lo") { continue }
+            var hostname = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            guard getnameinfo(
+                address,
+                socklen_t(address.pointee.sa_len),
+                &hostname,
+                socklen_t(hostname.count),
+                nil,
+                0,
+                NI_NUMERICHOST
+            ) == 0 else { continue }
+            let ip = String(cString: hostname)
+            if ip == "0.0.0.0" || ip.hasPrefix("169.254.") { continue }
+            candidates.append((name, ip))
+        }
+        return candidates.first(where: { $0.name == "en0" })?.address
+            ?? candidates.first?.address
     }
 }
