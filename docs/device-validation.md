@@ -100,3 +100,23 @@ or could not be, unlocked
 - 未签名 Release archive：通过
 - macOS SpeechAnalyzer：合成中文会议音频转写成功
 - watch App 与 Widget 嵌入 iPhone App 的 `PlugIns/` 已检查
+
+## 2027-01-01：同步与 Apple 智能可用性结论
+
+- WatchConnectivity 在重新配对、两端重装后仍出现 iPhone 端
+  `isWatchAppInstalled=false`：
+  `WCSession counterpart app not installed`。不能把这个标志当成唯一的
+  安装事实，也不能只依赖 `transferFile` 的排队成功。
+- Watch 端尝试 `NWConnection` 时一直 `.waiting`，错误 50 `Network is down`。
+  原因是 Apple TN3135 明确禁止普通 watchOS App 使用
+  `NWConnection`/Stream 等低层网络；改用 **URLSession HTTP** 后才成功。
+- 成功例：09:58 的 89,547 字节 m4a 从 Watch 上传到 iPhone
+  （`3B3946F4-09AC-4C0A-9E92-434BF4BAAD3B`），
+  iPhone 的 `Recordings/.../audio.m4a` 已生成，Watch pending 清零。
+- 该 HTTP 恢复路径要求 iPhone 暂时关闭蓝牙让 Watch 走 Wi‑Fi；
+  蓝牙开着时同一 URLSession 请求超时。界面已写清此前提。
+- 系统「Apple 智能与 Siri」页面显示 Apple 智能已开启，并有「千问」扩展；
+  但 `SystemLanguageModel.default.availability` 仍为
+  `.unavailable(.deviceNotEligible)`。这不等价于“硬件不支持 Apple 智能”：
+  Apple 文档说明地区、语言、存储空间也会影响 availability。
+- 之后重新开发的设计见 [architecture-v2.md](architecture-v2.md)。

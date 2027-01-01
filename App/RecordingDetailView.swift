@@ -12,6 +12,7 @@ struct RecordingDetailView: View {
     @State private var copied = false
     @State private var showRename = false
     @State private var titleDraft = ""
+    @StateObject private var audioPlayer = RecordingAudioPlayer()
 
     private var recording: Recording? {
         store.recordings.first(where: { $0.id == recordingID })
@@ -85,6 +86,9 @@ struct RecordingDetailView: View {
                 appModel.rename(recordingID: recordingID, title: titleDraft)
             }
         }
+        .onDisappear {
+            audioPlayer.stop()
+        }
     }
 
     @ViewBuilder
@@ -107,6 +111,8 @@ struct RecordingDetailView: View {
                         .font(.caption)
                         .foregroundStyle(WristNoteTheme.muted)
                 }
+
+                playbackSection(recording)
 
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 9) {
@@ -175,6 +181,8 @@ struct RecordingDetailView: View {
                         .font(.caption)
                         .foregroundStyle(WristNoteTheme.muted)
                 }
+
+                playbackSection(recording)
 
                 if !summary.tldr.isEmpty {
                     Text(summary.tldr)
@@ -303,6 +311,62 @@ struct RecordingDetailView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(WristNoteTheme.accent)
             content()
+        }
+    }
+
+    @ViewBuilder
+    private func playbackSection(_ recording: Recording) -> some View {
+        if let audioURL = store.audioURL(for: recording) {
+            let isThisRecording = audioPlayer.playingRecordingID == recording.id
+            let isPlayingThis = isThisRecording && audioPlayer.isPlaying
+            let progressDuration = max(
+                isThisRecording ? audioPlayer.duration : 0,
+                recording.duration,
+                0.01
+            )
+            let progressValue = isThisRecording ? min(audioPlayer.currentTime, progressDuration) : 0
+
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(spacing: 12) {
+                    Button {
+                        audioPlayer.toggle(recordingID: recording.id, url: audioURL)
+                    } label: {
+                        Image(systemName: isPlayingThis ? "pause.fill" : "play.fill")
+                            .font(.headline)
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(WristNoteTheme.accent)
+                    .accessibilityLabel(isPlayingThis ? "暂停录音" : "播放录音")
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("原始录音")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(WristNoteTheme.ink)
+                        ProgressView(value: progressValue, total: progressDuration)
+                            .tint(WristNoteTheme.accent)
+                    }
+
+                    Text(isThisRecording
+                         ? RecordingFormatting.timestamp(audioPlayer.currentTime)
+                         : RecordingFormatting.timestamp(recording.duration))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(WristNoteTheme.muted)
+                }
+
+                if let error = audioPlayer.errorMessage {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
+            .padding(16)
+            .background(WristNoteTheme.card)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(WristNoteTheme.line, lineWidth: 0.7)
+            )
         }
     }
 

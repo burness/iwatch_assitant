@@ -91,14 +91,18 @@ actor FoundationModelsSummaryService {
         case .available:
             return ""
         case .unavailable(.deviceNotEligible):
-            return "这台 iPhone 不支持本机 Apple 智能模型"
+            // deviceNotEligible is broader than "hardware is unsupported":
+            // language, region, and available storage can also affect
+            // eligibility (Apple's "Detecting available Apple Foundation
+            // Models" guide). In particular, system-level Apple Intelligence
+            // can be on while the FoundationModels API is still unavailable.
+            return "系统未向此设备开放本机 Apple Foundation Models 接口（可能受地区、系统语言或可用存储空间限制；这不代表 iPhone 不支持 Apple 智能）"
         case .unavailable(.appleIntelligenceNotEnabled):
-            return "请先在系统设置中开启 Apple 智能"
+            return "Apple 智能未开启，请到 设置 → Apple 智能与 Siri 中开启"
         case .unavailable(.modelNotReady):
-            return "本机模型尚未准备好，请稍后重试"
+            return "本机 Apple 智能模型尚未就绪（可能正在下载），请稍后重试"
         @unknown default:
-            return "本机模型不可用"
+            return "本机 Apple 智能模型不可用（未知原因）"
         }
     }
 }
-
