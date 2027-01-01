@@ -32,7 +32,7 @@
   - 模型、摘要 JSON 解析、格式化与提示词的单元测试
 - **P0 主链路（代码与模拟器 UI 已完成；真机验收中）**：
   - Watch 录音 → 本地待同步 → WatchConnectivity → iPhone 收件箱
-  - iPhone 本地转写（SpeechAnalyzer）→ 本地摘要（Foundation Models）
+  - iPhone 本地转写（SpeechAnalyzer）→ DeepSeek API 摘要（需在设置中配置 API Key）
   - 列表 / 详情 / 原文时间戳 / 重试 / 待办勾选 / 重命名 / 删除
   - 首次引导与录音同意提示、设置页、清空全部
   - 原始音频默认 30 天自动删除（可改 7 / 30 / 90 天或永不），转写与摘要保留到手动删除
@@ -46,7 +46,7 @@
   - [ ] 验证 Apple Watch 录音与后台音频
   - [ ] 验证 WatchConnectivity 传到 iPhone
   - [x] 中文转写（macOS SpeechAnalyzer 冒烟通过；iPhone 集成测试因模拟器缺语言资产而 skip）
-  - [ ] 验证 Foundation Models 结构化摘要在目标 iPhone 上可用
+  - [ ] 配置 DeepSeek API Key 后，验证短/长转写的结构化摘要与重试
 - **M1 / 最小闭环**：代码完成（见上）
 - **M2 / TestFlight**：未开始
 - **M3 / App Store**：未开始
@@ -73,7 +73,7 @@
 - 目标平台：iOS 27 / watchOS 27（iPhone 伴侣 App + Apple Watch App）。
 - 每次改动都提交并推送到 `git@github.com:burness/iwatch_assitant.git`。
 - 提交前至少保证：Swift 源码语法正确、项目能构建、相关测试通过。
-- 默认隐私边界：原始音频不离开 Apple Watch 与 iPhone；不登录、不主动提醒、不接入第三方分析 SDK。
+- 隐私边界：原始音频不离开 Apple Watch 与 iPhone；摘要会把转写文字发送到用户配置的 DeepSeek API。API Key 保存在本机钥匙串；不登录、不主动提醒、不接入第三方分析 SDK。
 - 先做技术验证（真实会议录音、后台续航、转写质量），再做界面。
 
 ## 开发环境

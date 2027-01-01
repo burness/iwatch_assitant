@@ -2,6 +2,10 @@
 
 > 这份文档不是继续给当前状态机打补丁，而是按已经验证的事实重新划分职责。
 > 目标：一条录音从录下到能听、能看、能重试，每一步都有独立状态和失败原因。
+>
+> 2027-01-01 补充：摘要提供方已按用户要求改为 **DeepSeek API**。
+> Apple Foundation Models 的可用性结论保留为背景；第 6 节下方的 DeepSeek
+> 约束是当前实现边界。
 
 ## 0. 已经验证的事实
 
@@ -28,7 +32,7 @@
 4. **每个阶段独立成功/失败。** 音频、转写、摘要分开表示；摘要失败不应让“已经可以听、可以看原文”的录音显示成全部失败。
 5. **不猜测能力。** 能力状态以系统 API 的实际返回为准；UI 文案要区分“未开启”“准备中”“接口未开放资格”，不能把技术枚举直接翻译成硬件结论。
 6. **传输可替换。** 录音存储和 UI 不得知道文件是通过 WCSession 还是 URLSession 来的。
-7. **默认本地。** 原始音频不离开两台设备。要改变这一点（例如 iCloud 回退）必须先做产品/隐私决定。
+7. **本地优先，明确披露。** 原始音频不离开两台设备；用户配置 DeepSeek API Key 后，摘要会把**转写文字**（不是音频）通过 HTTPS 发给 DeepSeek。API Key 存本机钥匙串，不写进日志或仓库。
 
 ## 2. 数据模型
 
@@ -190,7 +194,18 @@ struct AIStatus {
 
 - 转写成功 → 立即展示原文；摘要失败只影响摘要区域。
 - 摘要不可用时默认给出确定性摘要（例如首句/关键句抽取）要小心不要伪装成 AI 摘要；可作为后续功能，并明确标记“非 AI”。
-- 不要发送隐藏的第三方网络请求；不要用 PCC/云端模型作为默认回退。
+- 摘要当前使用 DeepSeek API；不要在用户不知情时把转写发给其他第三方服务。
+
+### 6.4 DeepSeek 摘要
+
+- 配置：`设置 → AI 整理 · DeepSeek` 中填 API Key；模型可选 `deepseek-flash`（默认）或 `deepseek-v4-pro`。
+- 请求：`POST https://api.deepseek.com/chat/completions`，Bearer API Key；`response_format` 为
+  `json_object`，关闭 thinking 模式。
+- 只发送带时间戳的转写文字与时长；原始音频不上传。
+- Key 只存本机钥匙串（`com.burness.wristnote.deepseek`），不写 UserDefaults、不进 Git。
+- 转写超过约 12,000 字时按时间顺序分块摘要，再调用一次合并摘要。
+- 错误区分：未设置 Key、401 Key 无效、402 余额不足、429 限流、网络/超时、响应截断、JSON 解析失败。
+- 旧 FoundationModels 代码只保留作诊断/未来本地回退，默认摘要提供方是 DeepSeek。
 
 ### 6.3 推荐的整理流程
 
@@ -199,8 +214,8 @@ audio imported
    → transcription (SpeechAnalyzer)
        success → transcript saved
        failure → transcript failed; keep audio for retry
-   → summary (FoundationModels, only if available)
-       unavailable → summary.unavailable(reason)
+   → summary (DeepSeek, with configured API key)
+       missing key / HTTP error → summary.failed(reason)
        success → summary.ready
 ```
 

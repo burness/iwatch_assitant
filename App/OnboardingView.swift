@@ -34,8 +34,8 @@ struct OnboardingView: View {
                         )
                         feature(
                             icon: "lock.fill",
-                            title: "默认不上传",
-                            detail: "原始音频只在 Apple Watch 和这台 iPhone 之间传输；转写和摘要优先在本机完成。"
+                            title: "原始音频不上传",
+                            detail: "原始音频只在 Apple Watch 和这台 iPhone 之间传输。摘要时会把转写文字发送到你配置的 DeepSeek API。"
                         )
                     }
 
@@ -87,4 +87,3 @@ struct OnboardingView: View {
         }
     }
 }
-

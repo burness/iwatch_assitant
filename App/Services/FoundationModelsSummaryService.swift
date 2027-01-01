@@ -21,7 +21,7 @@ enum SummaryServiceError: LocalizedError {
 
 /// Local-only summary service backed by Apple Foundation Models. If the model
 /// is unavailable, the transcript is still kept and the UI offers a retry.
-actor FoundationModelsSummaryService {
+actor FoundationModelsSummaryService: SummaryProviding {
     private let mergeCharacterThreshold = 1_800
 
     func summarize(transcript: [TranscriptSegment], duration: TimeInterval) async throws -> RecordingSummary {

@@ -15,18 +15,22 @@ struct SettingsView: View {
                 privacyRow(
                     icon: "iphone",
                     title: "原始音频只在设备之间传输",
-                    detail: "Apple Watch → iPhone 的传输不经过服务器，也不上传到第三方云。"
+                    detail: "Apple Watch → iPhone 的传输不经过服务器，原始音频不上传。摘要时会把转写文字发送到 DeepSeek API。"
                 )
                 privacyRow(
                     icon: "lock.shield",
-                    title: "转写和摘要优先在本机完成",
-                    detail: "使用系统提供的本地语音与语言模型；本机模型不可用时会保留原文并提示重试，不会静默上传。"
+                    title: "转写在本机，摘要走 DeepSeek",
+                    detail: "语音转写使用系统本地模型。摘要需要配置 DeepSeek API Key；未配置时转写仍保留，摘要暂不可用。"
                 )
                 privacyRow(
                     icon: "person.crop.circle.badge.xmark",
                     title: "不登录、不追踪、无广告",
                     detail: "没有账号，也没有第三方分析 SDK。"
                 )
+            }
+
+            Section("AI 整理 · DeepSeek") {
+                DeepSeekSettingsSection()
             }
 
             Section("录音的边界") {
@@ -107,6 +111,83 @@ struct SettingsView: View {
                     .foregroundStyle(WristNoteTheme.muted)
                     .lineSpacing(1.5)
             }
+        }
+    }
+}
+
+private struct DeepSeekSettingsSection: View {
+    @AppStorage("deepSeekModel") private var model = DeepSeekConfiguration.defaultModel
+    @State private var apiKeyDraft = ""
+    @State private var hasAPIKey = DeepSeekConfiguration.hasAPIKey
+    @State private var message: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("API Key", systemImage: "key.fill")
+                Spacer()
+                Text(hasAPIKey ? "已保存到钥匙串" : "未设置")
+                    .font(.footnote)
+                    .foregroundStyle(hasAPIKey ? WristNoteTheme.accent : WristNoteTheme.muted)
+            }
+
+            SecureField(hasAPIKey ? "输入新的 DeepSeek API Key 可替换" : "sk-...", text: $apiKeyDraft)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .textContentType(.password)
+
+            HStack(spacing: 12) {
+                Button("保存 API Key") {
+                    saveDraft()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(WristNoteTheme.accent)
+                .disabled(apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                if hasAPIKey {
+                    Button("清除", role: .destructive) {
+                        DeepSeekConfiguration.deleteAPIKey()
+                        hasAPIKey = false
+                        message = "已清除 API Key"
+                    }
+                }
+            }
+
+            if let message {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(WristNoteTheme.muted)
+            }
+
+            Picker("模型", selection: $model) {
+                ForEach(DeepSeekConfiguration.availableModels) { option in
+                    Text(option.title).tag(option.id)
+                }
+            }
+
+            Text("摘要时只会把转写文字通过 HTTPS 发送到 api.deepseek.com，原始音频不会上传。API Key 只保存在本机钥匙串。保存后，失败记录可在详情页点「重试整理」。")
+                .font(.caption)
+                .foregroundStyle(WristNoteTheme.muted)
+
+            Link("去 DeepSeek 开放平台获取 API Key",
+                 destination: URL(string: "https://platform.deepseek.com/api_keys")!)
+                .font(.footnote)
+        }
+        .padding(.vertical, 4)
+        .onAppear {
+            hasAPIKey = DeepSeekConfiguration.hasAPIKey
+        }
+    }
+
+    private func saveDraft() {
+        let trimmed = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if DeepSeekConfiguration.saveAPIKey(trimmed) {
+            hasAPIKey = true
+            apiKeyDraft = ""
+            message = "已保存到本机钥匙串。回到失败记录点「重试整理」即可使用。"
+        } else {
+            message = "API Key 保存失败，请重试。"
         }
     }
 }

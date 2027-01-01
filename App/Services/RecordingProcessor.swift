@@ -5,13 +5,13 @@ import WristNoteCore
 final class RecordingProcessor {
     private let store: RecordingStore
     private let transcriptionService: TranscriptionService
-    private let summaryService: FoundationModelsSummaryService
+    private let summaryService: any SummaryProviding
     private var running: Set<UUID> = []
 
-    init(store: RecordingStore) {
+    init(store: RecordingStore, summaryService: any SummaryProviding = DeepSeekSummaryService()) {
         self.store = store
         self.transcriptionService = TranscriptionService()
-        self.summaryService = FoundationModelsSummaryService()
+        self.summaryService = summaryService
     }
 
     func process(recordingID: UUID) async {
@@ -72,4 +72,3 @@ final class RecordingProcessor {
         return "整理没有完成：\(error.localizedDescription)"
     }
 }
-
