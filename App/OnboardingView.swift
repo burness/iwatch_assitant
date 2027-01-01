@@ -34,8 +34,8 @@ struct OnboardingView: View {
                         )
                         feature(
                             icon: "lock.fill",
-                            title: "原始音频不上传",
-                            detail: "原始音频只在 Apple Watch 和这台 iPhone 之间传输。摘要时会把转写文字发送到你配置的 DeepSeek API。"
+                            title: "原始音频默认不上传",
+                            detail: "录完默认只留在 Apple Watch 和这台 iPhone。你开启 WebDAV 同步后，录音会存到你自己的 WebDAV 服务器；DeepSeek 摘要只接收转写文字。"
                         )
                     }
 

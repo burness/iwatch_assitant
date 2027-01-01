@@ -160,7 +160,7 @@ struct RecordingDetailView: View {
 
     private func statusMessage(_ recording: Recording) -> String {
         switch recording.state {
-        case .transcribing: return "正在把录音转成文字。转写和摘要都在 iPhone 上完成，原始音频不会上传。"
+        case .transcribing: return "正在把录音转成文字。转写和摘要都在 iPhone 上完成。"
         case .summarizing: return "转写完成，正在整理重点、决定和下一步。"
         case .failed: return recording.failureMessage ?? "整理没有完成。"
         case .ready: return "整理已完成。"

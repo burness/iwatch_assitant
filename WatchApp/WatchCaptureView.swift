@@ -4,6 +4,7 @@ import WristNoteCore
 struct WatchCaptureView: View {
     @StateObject private var controller = WatchRecordingController()
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showWebDAVSettings = false
 
     private let brand = Color(red: 0.894, green: 0.314, blue: 0.165)
 
@@ -33,6 +34,13 @@ struct WatchCaptureView: View {
             guard url.scheme == "wristnote", url.host == "record" else { return }
             Task { await controller.startRecording() }
         }
+        .sheet(isPresented: $showWebDAVSettings, onDismiss: {
+            controller.handleActivation()
+        }) {
+            NavigationStack {
+                WatchWebDAVSettingsView()
+            }
+        }
     }
 
     private var idleView: some View {
@@ -53,16 +61,23 @@ struct WatchCaptureView: View {
                 .tint(brand)
                 .disabled(controller.isBusy)
 
-                Text("录音只保存在这块表上")
+                Text("录音默认只保存在这块表上")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
 
+                Button {
+                    showWebDAVSettings = true
+                } label: {
+                    Label("WebDAV 同步设置", systemImage: "network")
+                }
+                .font(.caption2)
+                .buttonStyle(.bordered)
+
                 if controller.pendingCount > 0 {
-                    Label("\(controller.pendingCount) 条等待 iPhone", systemImage: "arrow.up.circle")
+                    Label("\(controller.pendingCount) 条等待上传", systemImage: "arrow.up.circle")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    localSyncControls
                 }
             }
             .padding(.vertical, 4)
@@ -113,47 +128,23 @@ struct WatchCaptureView: View {
                 Text("已保存")
                     .font(.headline)
 
-                Text(controller.pendingCount > 0
-                     ? controller.transferStatusText
-                     : "iPhone 已收到，稍后查看整理结果")
+                Text(controller.savedStatusText)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-
-                if controller.pendingCount > 0 || controller.localSyncPhase != .idle {
-                    localSyncControls
-                }
 
                 Button("再录一条") {
                     controller.continueToIdle()
                 }
                 .buttonStyle(.bordered)
+
+                Button("WebDAV 同步设置") {
+                    showWebDAVSettings = true
+                }
+                .font(.caption2)
+                .buttonStyle(.bordered)
             }
             .padding(.vertical, 4)
-        }
-    }
-
-    private var localSyncControls: some View {
-        VStack(spacing: 5) {
-            if controller.localSyncPhase != .idle {
-                Text(controller.localSyncStatusText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-
-            Button(controller.isLocalSyncActive ? "停止直传" : "Wi‑Fi 直传") {
-                controller.toggleLocalSync()
-            }
-            .font(.caption2)
-            .buttonStyle(.bordered)
-
-            if controller.localSyncPhase == .idle {
-                Text("同一 Wi‑Fi · iPhone 关蓝牙并开启直连")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
         }
     }
 

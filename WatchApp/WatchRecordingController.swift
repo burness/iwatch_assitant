@@ -35,6 +35,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     @Published private(set) var isReachable = false
     @Published private(set) var transferError: String?
     @Published private(set) var localSyncPhase: LocalSyncPhase = .idle
+    @Published private(set) var webDAVSyncStatus: String?
 
     private let logger = Logger(subsystem: "com.burness.wristnote.watchkitapp", category: "recording")
     private let fileManager = FileManager.default
@@ -53,6 +54,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     private var localSyncRemaining: [PendingRecordingInfo] = []
     private var localSyncTotalCount = 0
     private var localSyncCurrent: PendingRecordingInfo?
+    private var isWebDAVUploading = false
 
     override init() {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -66,6 +68,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         refreshPendingCount()
         configureConnectivity()
         observeAudioInterruptions()
+        WebDAVSettingsStore.applyDebugLaunchArgumentsIfPresent()
     }
 
     var isRecording: Bool {
@@ -114,10 +117,17 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         return "已排队，等待连接 iPhone"
     }
 
+    var savedStatusText: String {
+        if pendingCount > 0 { return transferStatusText }
+        if let webDAVSyncStatus { return webDAVSyncStatus }
+        return "iPhone 已收到，稍后查看整理结果"
+    }
+
     func handleActivation() {
         refreshPendingCount()
         refreshSessionState()
         sendPendingRecordings()
+        uploadPendingRecordingsToWebDAVIfNeeded()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-localSyncAutoStart"),
            localSyncPhase == .idle {
@@ -131,6 +141,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
 
     func startRecording() async {
         guard !isBusy, phase != .recording else { return }
+        webDAVSyncStatus = nil
         if isLocalSyncActive {
             stopLocalSync()
         } else if localSyncPhase != .idle {
@@ -238,6 +249,50 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         refreshPendingCount()
         phase = .saved
         sendPendingRecordings()
+        uploadPendingRecordingsToWebDAVIfNeeded()
+    }
+
+    /// Automatic WebDAV upload whenever the Watch app becomes active or
+    /// finishes a recording. No button and no Bluetooth toggle: CloudKit is
+    /// unavailable on a personal team, while WebDAV works over the internet
+    /// route the system already provides through the paired iPhone.
+    func uploadPendingRecordingsToWebDAVIfNeeded() {
+        guard !isWebDAVUploading, !isRecording else { return }
+        guard let configuration = WebDAVSettingsStore.loadConfiguration() else {
+            print("WristNoteWatch: WebDAV upload skipped (not configured)")
+            return
+        }
+        let infos = loadPendingInfos()
+        guard !infos.isEmpty else { return }
+        isWebDAVUploading = true
+        Task { [weak self] in
+            guard let self else { return }
+            let provider = WebDAVRecordingSyncProvider(configuration: configuration)
+            var uploaded = 0
+            do {
+                for info in infos {
+                    let url = self.pendingDirectory.appendingPathComponent(info.fileName)
+                    guard self.fileManager.fileExists(atPath: url.path) else { continue }
+                    print("WristNoteWatch: WebDAV upload start id=\(info.id.uuidString)")
+                    try await provider.upload(
+                        recordingID: info.id,
+                        startedAt: info.startedAt,
+                        duration: info.duration,
+                        audioURL: url
+                    )
+                    self.removePendingRecording(recordingID: info.id)
+                    uploaded += 1
+                    print("WristNoteWatch: WebDAV upload done id=\(info.id.uuidString)")
+                }
+                if uploaded > 0 {
+                    self.webDAVSyncStatus = "已自动上传 \(uploaded) 条到 WebDAV"
+                }
+            } catch {
+                self.webDAVSyncStatus = "WebDAV 上传失败：\(error.localizedDescription)"
+                print("WristNoteWatch: WebDAV upload failed: \(error.localizedDescription)")
+            }
+            self.isWebDAVUploading = false
+        }
     }
 
     func continueToIdle() {

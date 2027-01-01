@@ -37,11 +37,13 @@
   - 首次引导与录音同意提示、设置页、清空全部
   - 原始音频默认 30 天自动删除（可改 7 / 30 / 90 天或永不），转写与摘要保留到手动删除
   - Watch 表盘 complication / Smart Stack：点按直接开始录音
-- **备用 Wi‑Fi 直传（已在真机验证）**：
-  - 不依赖 WatchConnectivity 的局域网直传，用于系统通道异常时把待传录音送到 iPhone
-  - iPhone：设置 → 备用：同一 Wi‑Fi 直传 → 开始等待手表直传
-  - Apple Watch：腕录 → Wi‑Fi 直传（双方需连接同一个 Wi‑Fi）
-  - 需先在 iPhone 设置里暂时关闭蓝牙，让 Watch 使用 Wi‑Fi；传输完成后再打开蓝牙
+- **自动同步 · WebDAV（代码完成，真机验收中）**：
+  - 在 iPhone 和 Apple Watch 的腕录中各自填写同一份 HTTPS WebDAV 文件夹和账号
+  - Watch 录完音或打开 App 后自动上传；iPhone 打开 App 后自动拉取、导入并删除服务器上的文件
+  - 不需要手动点按钮，也不需要关闭 iPhone 蓝牙
+  - 可接坚果云、Nextcloud、群晖等支持 WebDAV 的服务；原始音频会上传到用户自己的 WebDAV 服务器
+- **CloudKit 私有库同步**：provider 代码已写好，但当前是 Personal Development Team，Apple 不允许 iCloud capability；需要 Apple Developer Program 付费团队后才能启用
+- **旧版同 Wi‑Fi 直传**：入口已移除（watchOS 会优先经 iPhone 代理，蓝牙开着时无法连本地 HTTP）
 - **M0 / 技术验证**：代码通过，待真机验收
   - [ ] 验证 Apple Watch 录音与后台音频
   - [ ] 验证 WatchConnectivity 传到 iPhone
@@ -73,7 +75,7 @@
 - 目标平台：iOS 27 / watchOS 27（iPhone 伴侣 App + Apple Watch App）。
 - 每次改动都提交并推送到 `git@github.com:burness/iwatch_assitant.git`。
 - 提交前至少保证：Swift 源码语法正确、项目能构建、相关测试通过。
-- 隐私边界：原始音频不离开 Apple Watch 与 iPhone；摘要会把转写文字发送到用户配置的 DeepSeek API。API Key 保存在本机钥匙串；不登录、不主动提醒、不接入第三方分析 SDK。
+- 隐私边界：原始音频默认只在本机；开启 WebDAV 同步后会上传到用户自己填写的 WebDAV 服务器。摘要只会把转写文字发送到用户配置的 DeepSeek API。DeepSeek API Key 和 WebDAV 密码保存在本机钥匙串；不登录、不主动提醒、不接入第三方分析 SDK。
 - 先做技术验证（真实会议录音、后台续航、转写质量），再做界面。
 
 ## 开发环境
@@ -101,16 +103,23 @@ make check        # test + test-ios + build-ios + build-watch
 
 当前 Release archive（未签名）已通过，watch App 与 Widget 都以 `PlugIns/` 形式嵌入。
 
-## 备用 Wi‑Fi 直传
+## 自动同步 · WebDAV
 
-当 WatchConnectivity 的安装状态或传输队列异常时：
+1. 在 iPhone 的腕录里打开 **设置 → 自动同步 · WebDAV**，填写 HTTPS 文件夹地址、用户名、应用密码并保存。
+2. 在 Apple Watch 的腕录里点 **WebDAV 同步设置**，填写同一份地址和账号。
+3. 以后 Watch 录完音或打开 App 会自动上传；iPhone 打开 App 会自动拉取、导入，导入成功后从 WebDAV 删除该录音的两个文件。
 
-1. 在 iPhone 的腕录里打开 **设置 → 备用：同一 Wi‑Fi 直传 → 开始等待手表直传**，并保持该页面打开。
-2. 在 iPhone **设置 → 蓝牙** 里暂时关闭蓝牙（要从设置里关闭；控制中心里断开不算），让 Watch 使用 Wi‑Fi。传输完成后再打开蓝牙。
-3. 在 Apple Watch 的腕录里点 **Wi‑Fi 直传**。
-4. 首次使用时允许腕录访问本地网络。两侧必须连接同一个 Wi‑Fi（不需要外网）。
+音频和元数据分别保存为 `<UUID>.m4a` 与 `<UUID>.json`。服务器目录需要事先存在，并支持 PROPFIND、PUT、GET、DELETE 和 Basic Auth。WebDAV 地址必须以 HTTPS 开头且 Apple Watch 能访问。
 
-手机通过 `_wristnote._tcp` Bonjour 服务公布 IP 和端口；Watch 用 **URLSession 通过 HTTP** 上传，iPhone 导入成功后才回 200 并删除手表的待传文件。Watch 端不能用 `NWConnection`：watchOS 会阻止普通 App 的低层网络访问，连接只会停在 `.waiting` 并返回 `ENETDOWN`（见 Apple TN3135）。只使用本地网络，不经过服务器。
+watchOS 的 URLSession 会优先经配对的 iPhone 代理网络请求，因此同局域网 HTTP 在蓝牙开着时不可用。旧的 `_wristnote._tcp` 直传代码保留用于调试，但已从两个 App 的界面移除。
+
+### 2027-01-01 真机验证记录
+
+- iPhone 端已自动读取 WebDAV 配置并成功执行 PROPFIND；临时 HTTPS 隧道上的 PROPFIND / GET / PUT / DELETE 路径也已验证。
+- Apple Watch 端已进入自动上传并带上正确录音；但蓝牙保持开启时，`URLSession.upload` 对 WebDAV 地址报“TLS错误导致安全连接失败”。
+- 同一 Watch 对 `https://www.apple.com/` 的同类请求也报同样 TLS 错误，说明阻塞点在 watchOS 经 iPhone 的 companion proxy HTTPS 通路，而非 WebDAV 服务。
+- 强制 TLS 1.2、换隧道、本地 HTTP 的 companion 路径均失败；重启两台设备后未完成复测（需要先唤醒 Watch）。
+- 因此 WebDAV 自动同步的协议、配置与触发代码已完成并通过模拟器构建，但“蓝牙开启时自动同步”的真机端到端验收仍未通过，不能宣称已修复。
 
 > 当前机器的 iOS 模拟器没有中文 SpeechAnalyzer 语音资产，因此
 > `TranscriptionServiceTests` 会在找不到 `zh-CN` 资产时跳过；同一套

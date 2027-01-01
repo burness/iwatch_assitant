@@ -1,5 +1,7 @@
 import Foundation
 import Combine
+import UIKit
+import WristNoteCore
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -9,6 +11,8 @@ final class AppModel: ObservableObject {
     private let processor: RecordingProcessor
 
     @Published private(set) var isPhoneReachable = false
+    @Published private(set) var webDAVSyncStatus: String?
+    private var isFetchingWebDAV = false
 
     init(store: RecordingStore? = nil) {
         let store = store ?? RecordingStore()
@@ -44,6 +48,55 @@ final class AppModel: ObservableObject {
         #endif
         applyRetentionPolicy()
         resumeUnfinished()
+        WebDAVSettingsStore.applyDebugLaunchArgumentsIfPresent()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-keepAwake") {
+            UIApplication.shared.isIdleTimerDisabled = true
+        }
+        #endif
+        fetchWebDAVRecordingsIfNeeded()
+    }
+
+    /// Pull recordings uploaded by the Watch to the configured WebDAV folder.
+    /// Idempotent: a re-fetched recording with the same ID is not duplicated.
+    func fetchWebDAVRecordingsIfNeeded() {
+        guard !isFetchingWebDAV,
+              let configuration = WebDAVSettingsStore.loadConfiguration()
+        else { return }
+        isFetchingWebDAV = true
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.isFetchingWebDAV = false }
+            do {
+                let provider = WebDAVRecordingSyncProvider(configuration: configuration)
+                let pending = try await provider.fetchPending(limit: 20)
+                guard !pending.isEmpty else { return }
+                var imported = 0
+                for payload in pending {
+                    let file = IncomingWatchRecording(
+                        recordingID: payload.recordingID,
+                        startedAt: payload.startedAt,
+                        duration: payload.duration,
+                        temporaryAudioURL: payload.audioURL
+                    )
+                    if self.handleIncoming(file, acknowledgePhone: false) {
+                        do {
+                            try await provider.confirmDelivered(
+                                recordingID: payload.recordingID
+                            )
+                        } catch {
+                            self.webDAVSyncStatus = "WebDAV 记录清理失败：\(error.localizedDescription)"
+                        }
+                        imported += 1
+                    }
+                }
+                if imported > 0 {
+                    self.webDAVSyncStatus = "已从 WebDAV 导入 \(imported) 条录音"
+                }
+            } catch {
+                self.webDAVSyncStatus = "WebDAV 同步失败：\(error.localizedDescription)"
+            }
+        }
     }
 
     func retry(recordingID: UUID) {

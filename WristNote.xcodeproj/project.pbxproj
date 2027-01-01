@@ -36,6 +36,7 @@
 		93258ED8894DA95657C9F99D /* WristNoteTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */; };
 		963BAB5E8545C535C030D756 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67970149EF4F6A663F46CE6F /* OnboardingView.swift */; };
 		9A110F791EBE138B085EC9C6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CF1AF55ADE56D6135DAB8B26 /* Assets.xcassets */; };
+		9A429B3E6D976AF15FDF102B /* WebDAVSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F693212E33E6D9D4EA15592 /* WebDAVSettingsSection.swift */; };
 		A0815141BDB1D656716AFBA2 /* TranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37561BC408A601485C85A056 /* TranscriptionService.swift */; };
 		A5168B0E67D00C1A5A17BB7E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6F5BE70DD925FAF877D2C78 /* RootView.swift */; };
 		B7E54C2CA577F6AAED3D39AB /* TranscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470E6EDBF132E5C09AEF9CC3 /* TranscriptionServiceTests.swift */; };
@@ -44,6 +45,7 @@
 		D6A2514DB3CF8951BB1EF9AD /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5B1E7AA73ED4D53DE424D5A3 /* WristNoteCore */; };
 		D9789ED4591B1DB9B8AEC531 /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = BE8591F8D9DD43E2B31FA022 /* WristNoteCore */; };
 		E26CD0FECC17A803B7FA7C74 /* FoundationModelsSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D8AC52438540ACA9D54700 /* FoundationModelsSummaryService.swift */; };
+		F53FB2C81A5F07044C2823BB /* WatchWebDAVSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52E44F7E4BD47F02BE55AA66 /* WatchWebDAVSettingsView.swift */; };
 		FF31674863F49D47CFAAC818 /* WristNoteWatchWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0235070F37551C4D5A82F2EE /* WristNoteWatchWidget.swift */; };
 /* End PBXBuildFile section */
 
@@ -111,11 +113,13 @@
 		4635CC75E64A3373F715FD38 /* WristNoteTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WristNoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		470E6EDBF132E5C09AEF9CC3 /* TranscriptionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionServiceTests.swift; sourceTree = "<group>"; };
 		4CB8466F119E62D068BDBBF7 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		52E44F7E4BD47F02BE55AA66 /* WatchWebDAVSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWebDAVSettingsView.swift; sourceTree = "<group>"; };
 		5E9DF5C0BA897ACEB1E234E4 /* DeepSeekConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekConfiguration.swift; sourceTree = "<group>"; };
 		60A783724C5550082ED743BD /* IncomingWatchRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingWatchRecording.swift; sourceTree = "<group>"; };
 		63A967B57AA65CCF1502CA77 /* RecordingProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingProcessor.swift; sourceTree = "<group>"; };
 		67970149EF4F6A663F46CE6F /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		6C2AD516894D8CFD60AA81D1 /* RecordingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStore.swift; sourceTree = "<group>"; };
+		6F693212E33E6D9D4EA15592 /* WebDAVSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVSettingsSection.swift; sourceTree = "<group>"; };
 		7975CDBF06315FDB0BAF9C8F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7E193DB56AB12547566B27CF /* WristNoteWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WristNoteWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AF81BCA54BE7EE8D47AFE24 /* WristNoteCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WristNoteCore; path = Packages/WristNoteCore; sourceTree = SOURCE_ROOT; };
@@ -209,6 +213,7 @@
 				C6F5BE70DD925FAF877D2C78 /* RootView.swift */,
 				F33D07A82AD7633E5BC37D06 /* SampleData.swift */,
 				CF44DDE5FF5D7C544C19D6B2 /* SettingsView.swift */,
+				6F693212E33E6D9D4EA15592 /* WebDAVSettingsSection.swift */,
 				C1C7671D4D343436ECAC5AC9 /* WristNoteApp.swift */,
 				D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */,
 				6E5B9E4F993F347CFEFC8EC6 /* Services */,
@@ -251,6 +256,7 @@
 				3C11D0518E94E300D4BDF482 /* Info.plist */,
 				AAB08A1FE3BC1DC0B89A3903 /* WatchCaptureView.swift */,
 				EF4F3E15B647B5E9992E7380 /* WatchRecordingController.swift */,
+				52E44F7E4BD47F02BE55AA66 /* WatchWebDAVSettingsView.swift */,
 				F0EFAC60B411C63A230DD59A /* WristNoteWatchApp.swift */,
 			);
 			path = WatchApp;
@@ -484,6 +490,7 @@
 				5B1278F20109BD65E63E3001 /* SettingsView.swift in Sources */,
 				3479A608E661BED1EBE2124D /* SummaryService.swift in Sources */,
 				A0815141BDB1D656716AFBA2 /* TranscriptionService.swift in Sources */,
+				9A429B3E6D976AF15FDF102B /* WebDAVSettingsSection.swift in Sources */,
 				2B3BCD7519EE86559E44E1F1 /* WristNoteApp.swift in Sources */,
 				93258ED8894DA95657C9F99D /* WristNoteTheme.swift in Sources */,
 			);
@@ -503,6 +510,7 @@
 			files = (
 				061A58FF0447DB16D22E54D0 /* WatchCaptureView.swift in Sources */,
 				6059826243D9C11DF69F5B70 /* WatchRecordingController.swift in Sources */,
+				F53FB2C81A5F07044C2823BB /* WatchWebDAVSettingsView.swift in Sources */,
 				2A7B270F7D494091BDED78C6 /* WristNoteWatchApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -14,8 +14,8 @@ struct SettingsView: View {
             Section("隐私与数据") {
                 privacyRow(
                     icon: "iphone",
-                    title: "原始音频只在设备之间传输",
-                    detail: "Apple Watch → iPhone 的传输不经过服务器，原始音频不上传。摘要时会把转写文字发送到 DeepSeek API。"
+                    title: "原始音频默认只在本机",
+                    detail: "未开启 WebDAV 时，原始音频只在 Apple Watch 和 iPhone 上。你填写 WebDAV 后，录音会先上传到你自己的服务器，再由 iPhone 自动拉取；DeepSeek 摘要始终只接收转写文字。"
                 )
                 privacyRow(
                     icon: "lock.shield",
@@ -31,6 +31,10 @@ struct SettingsView: View {
 
             Section("AI 整理 · DeepSeek") {
                 DeepSeekSettingsSection()
+            }
+
+            Section("自动同步 · WebDAV") {
+                WebDAVSettingsSection()
             }
 
             Section("录音的边界") {
@@ -60,10 +64,6 @@ struct SettingsView: View {
                     Text("删除全部记录")
                 }
                 .disabled(store.recordings.isEmpty)
-            }
-
-            Section("备用：同一 Wi‑Fi 直传") {
-                LocalSyncReceiverView(server: appModel.localSync)
             }
 
             Section("关于") {
@@ -165,7 +165,7 @@ private struct DeepSeekSettingsSection: View {
                 }
             }
 
-            Text("摘要时只会把转写文字通过 HTTPS 发送到 api.deepseek.com，原始音频不会上传。API Key 只保存在本机钥匙串。保存后，失败记录可在详情页点「重试整理」。")
+            Text("摘要时只会把转写文字通过 HTTPS 发送到 api.deepseek.com，DeepSeek 不会收到音频。API Key 只保存在本机钥匙串。保存后，失败记录可在详情页点「重试整理」。")
                 .font(.caption)
                 .foregroundStyle(WristNoteTheme.muted)
 

@@ -34,7 +34,11 @@ struct RecordingLibraryView: View {
         .onChange(of: scenePhase) { _, value in
             if value == .active {
                 appModel.resumeUnfinished()
+                appModel.fetchWebDAVRecordingsIfNeeded()
             }
+        }
+        .onAppear {
+            appModel.fetchWebDAVRecordingsIfNeeded()
         }
     }
 
@@ -61,7 +65,7 @@ struct RecordingLibraryView: View {
             Text("抬腕就录，会后只看重点。")
                 .font(.system(.title3, design: .serif, weight: .semibold))
                 .foregroundStyle(WristNoteTheme.ink)
-            Text("\(store.recordings.count) 条记录 · 原始音频只保存在本机")
+            Text("\(store.recordings.count) 条记录 · 音频默认保存在本机")
                 .font(.footnote)
                 .foregroundStyle(WristNoteTheme.muted)
         }
@@ -89,7 +93,7 @@ struct RecordingLibraryView: View {
                     .foregroundStyle(WristNoteTheme.muted)
                     .multilineTextAlignment(.center)
             }
-            Label("录音只保存在这块表上，稍后传给 iPhone", systemImage: "lock.fill")
+            Label("录音默认只在这块表上，稍后自动同步", systemImage: "lock.fill")
                 .font(.caption)
                 .foregroundStyle(WristNoteTheme.muted)
                 .padding(.horizontal, 14)
