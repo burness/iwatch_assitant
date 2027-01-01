@@ -17,6 +17,7 @@ final class RecordingAudioPlayer: NSObject, ObservableObject {
     private var timer: Timer?
 
     func toggle(recordingID: UUID, url: URL) {
+        print("WristNotePlayer: toggle id=\(recordingID.uuidString) same=\(playingRecordingID == recordingID) playing=\(isPlaying)")
         if playingRecordingID == recordingID, let player {
             if player.isPlaying {
                 player.pause()
@@ -39,7 +40,9 @@ final class RecordingAudioPlayer: NSObject, ObservableObject {
             let player = try AVAudioPlayer(contentsOf: url)
             player.delegate = self
             player.prepareToPlay()
-            guard player.play() else {
+            let didStart = player.play()
+            print("WristNotePlayer: start didStart=\(didStart) duration=\(player.duration)")
+            guard didStart else {
                 errorMessage = "无法播放这条录音。"
                 return
             }
@@ -72,6 +75,7 @@ final class RecordingAudioPlayer: NSObject, ObservableObject {
                 guard let self, let player = self.player else { return }
                 self.currentTime = player.currentTime
                 if !player.isPlaying, self.isPlaying {
+                    print("WristNotePlayer: timer saw stopped at \(player.currentTime)")
                     self.isPlaying = false
                     self.stopTimer()
                 }
@@ -85,9 +89,13 @@ final class RecordingAudioPlayer: NSObject, ObservableObject {
     }
 
     fileprivate func didFinish() {
+        print("WristNotePlayer: didFinish")
         isPlaying = false
         currentTime = 0
         stopTimer()
+        player?.currentTime = 0
+        player = nil
+        playingRecordingID = nil
     }
 }
 
@@ -99,6 +107,7 @@ extension RecordingAudioPlayer: AVAudioPlayerDelegate {
     }
 
     nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        print("WristNotePlayer: decode error \(error?.localizedDescription ?? "nil")")
         Task { @MainActor [weak self] in
             self?.isPlaying = false
             self?.currentTime = 0
