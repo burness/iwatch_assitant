@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import Foundation
+import Network
 import OSLog
 import WatchKit
 import WatchConnectivity
@@ -16,6 +17,15 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         case failed(String)
     }
 
+    enum LocalSyncPhase: Equatable {
+        case idle
+        case searching
+        case sending(Int, Int)
+        case waitingForAck
+        case completed(Int)
+        case failed(String)
+    }
+
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var elapsed: TimeInterval = 0
     @Published private(set) var pendingCount = 0
@@ -24,6 +34,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     @Published private(set) var isCompanionAppInstalled = false
     @Published private(set) var isReachable = false
     @Published private(set) var transferError: String?
+    @Published private(set) var localSyncPhase: LocalSyncPhase = .idle
 
     private let logger = Logger(subsystem: "com.burness.wristnote.watchkitapp", category: "recording")
     private let fileManager = FileManager.default
@@ -35,6 +46,14 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     private var currentFileName: String?
     private var session: WCSession?
     private var interruptionObserver: NSObjectProtocol?
+    private var localSyncBrowser: NWBrowser?
+    private var localSyncConnection: NWConnection?
+    private var localSyncRemaining: [PendingRecordingInfo] = []
+    private var localSyncTotalCount = 0
+    private var localSyncCurrent: PendingRecordingInfo?
+    private var localSyncFileHandle: FileHandle?
+    private var localSyncBytesRemaining = 0
+    private var localSyncAckBuffer = Data()
 
     override init() {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -52,6 +71,32 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
 
     var isRecording: Bool {
         phase == .recording
+    }
+
+    var isLocalSyncActive: Bool {
+        switch localSyncPhase {
+        case .searching, .sending, .waitingForAck:
+            return true
+        default:
+            return false
+        }
+    }
+
+    var localSyncStatusText: String {
+        switch localSyncPhase {
+        case .idle:
+            return ""
+        case .searching:
+            return "正在寻找 iPhone…"
+        case .sending(let current, let total):
+            return "正在直传 \(current)/\(total)…"
+        case .waitingForAck:
+            return "等待 iPhone 确认…"
+        case .completed(let count):
+            return "已直传 \(count) 条"
+        case .failed(let message):
+            return message
+        }
     }
 
     var transferStatusText: String {
@@ -81,6 +126,11 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
 
     func startRecording() async {
         guard !isBusy, phase != .recording else { return }
+        if isLocalSyncActive {
+            stopLocalSync()
+        } else if localSyncPhase != .idle {
+            localSyncPhase = .idle
+        }
         isBusy = true
         defer { isBusy = false }
 
@@ -374,12 +424,288 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
             return
         }
 
+        removePendingRecording(recordingID: id)
+        print("WristNoteWatch: iPhone acknowledged id=\(id.uuidString)")
+    }
+
+    // MARK: - Wi-Fi fallback sync
+
+    func toggleLocalSync() {
+        if isLocalSyncActive {
+            stopLocalSync()
+        } else {
+            startLocalSync()
+        }
+    }
+
+    func startLocalSync() {
+        guard !isRecording else { return }
+        let infos = loadPendingInfos()
+        guard !infos.isEmpty else {
+            localSyncPhase = .failed("没有待传录音")
+            return
+        }
+        resetLocalSyncSession()
+        localSyncRemaining = infos
+        localSyncTotalCount = infos.count
+        localSyncPhase = .searching
+        print("WristNoteWatch: local sync start pending=\(infos.count)")
+        beginLocalSyncBrowse()
+    }
+
+    func stopLocalSync() {
+        resetLocalSyncSession()
+        localSyncPhase = .idle
+    }
+
+    private func resetLocalSyncSession() {
+        localSyncBrowser?.stateUpdateHandler = nil
+        localSyncBrowser?.browseResultsChangedHandler = nil
+        localSyncBrowser?.cancel()
+        localSyncBrowser = nil
+        localSyncConnection?.stateUpdateHandler = nil
+        localSyncConnection?.cancel()
+        localSyncConnection = nil
+        try? localSyncFileHandle?.close()
+        localSyncFileHandle = nil
+        localSyncRemaining = []
+        localSyncTotalCount = 0
+        localSyncCurrent = nil
+        localSyncBytesRemaining = 0
+        localSyncAckBuffer.removeAll()
+    }
+
+    private func failLocalSync(_ message: String) {
+        print("WristNoteWatch: local sync failed: \(message)")
+        resetLocalSyncSession()
+        localSyncPhase = .failed(message)
+    }
+
+    private func beginLocalSyncBrowse() {
+        localSyncBrowser?.stateUpdateHandler = nil
+        localSyncBrowser?.browseResultsChangedHandler = nil
+        localSyncBrowser?.cancel()
+
+        let parameters = NWParameters.tcp
+        parameters.includePeerToPeer = true
+        let browser = NWBrowser(
+            for: .bonjour(type: LocalSyncProtocol.serviceType, domain: nil),
+            using: parameters
+        )
+        browser.stateUpdateHandler = { [weak self] newState in
+            Task { @MainActor in self?.handleLocalSyncBrowserState(newState) }
+        }
+        browser.browseResultsChangedHandler = { [weak self] results, _ in
+            Task { @MainActor in self?.handleLocalSyncBrowseResults(results) }
+        }
+        browser.start(queue: .main)
+        localSyncBrowser = browser
+    }
+
+    private func handleLocalSyncBrowserState(_ newState: NWBrowser.State) {
+        guard isLocalSyncActive else { return }
+        switch newState {
+        case .failed(let error):
+            failLocalSync("找不到 iPhone：\(error.localizedDescription)")
+        default:
+            break
+        }
+    }
+
+    private func handleLocalSyncBrowseResults(_ results: Set<NWBrowser.Result>) {
+        guard isLocalSyncActive, localSyncConnection == nil,
+              let endpoint = results.first?.endpoint else { return }
+
+        localSyncBrowser?.stateUpdateHandler = nil
+        localSyncBrowser?.browseResultsChangedHandler = nil
+        localSyncBrowser?.cancel()
+        localSyncBrowser = nil
+
+        let parameters = NWParameters.tcp
+        parameters.includePeerToPeer = true
+        let connection = NWConnection(to: endpoint, using: parameters)
+        print("WristNoteWatch: local sync found iPhone endpoint")
+        connection.stateUpdateHandler = { [weak self] newState in
+            Task { @MainActor in self?.handleLocalSyncConnectionState(newState) }
+        }
+        connection.start(queue: .main)
+        localSyncConnection = connection
+    }
+
+    private func handleLocalSyncConnectionState(_ newState: NWConnection.State) {
+        guard isLocalSyncActive else { return }
+        switch newState {
+        case .ready:
+            print("WristNoteWatch: local sync connected")
+            sendNextLocalSyncFile()
+        case .failed(let error), .waiting(let error):
+            failLocalSync("无法连接 iPhone：\(error.localizedDescription)")
+        default:
+            break
+        }
+    }
+
+    private func sendNextLocalSyncFile() {
+        guard let connection = localSyncConnection else { return }
+        guard let info = localSyncRemaining.first else {
+            localSyncPhase = .completed(localSyncTotalCount)
+            return
+        }
+
+        let url = pendingDirectory.appendingPathComponent(info.fileName)
+        do {
+            let values = try url.resourceValues(forKeys: [.fileSizeKey])
+            let size = values.fileSize ?? 0
+            guard LocalSyncHeader.isValidAudioByteCount(size) else {
+                throw LocalSyncProtocolError.invalidAudioByteCount
+            }
+            let header = LocalSyncHeader(
+                recordingID: info.id,
+                startedAt: info.startedAt,
+                duration: info.duration,
+                audioByteCount: size
+            )
+            let headerLine = try header.encodedLine()
+            let handle = try FileHandle(forReadingFrom: url)
+
+            localSyncCurrent = info
+            localSyncFileHandle = handle
+            localSyncBytesRemaining = size
+            localSyncAckBuffer.removeAll()
+            print("WristNoteWatch: local sync send id=\(info.id.uuidString) bytes=\(size)")
+            localSyncPhase = .sending(
+                localSyncTotalCount - localSyncRemaining.count + 1,
+                localSyncTotalCount
+            )
+
+            connection.send(
+                content: headerLine,
+                contentContext: .defaultMessage,
+                isComplete: false,
+                completion: .contentProcessed { [weak self] error in
+                    Task { @MainActor in
+                        guard let self else { return }
+                        if let error {
+                            self.failLocalSync("发送录音头失败：\(error.localizedDescription)")
+                        } else {
+                            self.sendNextLocalSyncChunk()
+                        }
+                    }
+                }
+            )
+        } catch {
+            failLocalSync("无法读取待传录音：\(error.localizedDescription)")
+        }
+    }
+
+    private func sendNextLocalSyncChunk() {
+        guard let connection = localSyncConnection,
+              let handle = localSyncFileHandle else { return }
+
+        if localSyncBytesRemaining == 0 {
+            localSyncPhase = .waitingForAck
+            receiveLocalSyncAck()
+            return
+        }
+
+        let chunkSize = min(64 * 1024, localSyncBytesRemaining)
+        let chunk: Data
+        do {
+            guard let data = try handle.read(upToCount: chunkSize), !data.isEmpty else {
+                failLocalSync("读取录音失败")
+                return
+            }
+            chunk = data
+        } catch {
+            failLocalSync("读取录音失败：\(error.localizedDescription)")
+            return
+        }
+
+        localSyncBytesRemaining -= chunk.count
+        connection.send(
+            content: chunk,
+            contentContext: .defaultMessage,
+            isComplete: false,
+            completion: .contentProcessed { [weak self] error in
+                Task { @MainActor in
+                    guard let self else { return }
+                    if let error {
+                        self.failLocalSync("发送录音失败：\(error.localizedDescription)")
+                    } else {
+                        self.sendNextLocalSyncChunk()
+                    }
+                }
+            }
+        )
+    }
+
+    private func receiveLocalSyncAck() {
+        guard let connection = localSyncConnection else { return }
+        connection.receive(
+            minimumIncompleteLength: 1,
+            maximumLength: 256
+        ) { [weak self] data, _, isComplete, error in
+            Task { @MainActor in
+                self?.handleLocalSyncAck(data, isComplete: isComplete, error: error)
+            }
+        }
+    }
+
+    private func handleLocalSyncAck(
+        _ data: Data?,
+        isComplete: Bool,
+        error: NWError?
+    ) {
+        guard isLocalSyncActive else { return }
+        if let data, !data.isEmpty {
+            localSyncAckBuffer.append(data)
+        }
+
+        if let newline = localSyncAckBuffer.firstIndex(of: LocalSyncProtocol.lineDelimiter) {
+            let line = String(decoding: localSyncAckBuffer[..<newline], as: UTF8.self)
+            if line == "OK" {
+                finishLocalSyncFile()
+            } else {
+                failLocalSync("iPhone 没有接受这条录音")
+            }
+        } else if error != nil || isComplete {
+            failLocalSync("等待 iPhone 确认失败")
+        } else {
+            receiveLocalSyncAck()
+        }
+    }
+
+    private func finishLocalSyncFile() {
+        guard let current = localSyncCurrent else { return }
+        localSyncConnection?.stateUpdateHandler = nil
+        localSyncConnection?.cancel()
+        localSyncConnection = nil
+        try? localSyncFileHandle?.close()
+        localSyncFileHandle = nil
+        localSyncCurrent = nil
+        localSyncBytesRemaining = 0
+        localSyncAckBuffer.removeAll()
+
+        removePendingRecording(recordingID: current.id)
+        print("WristNoteWatch: local sync delivered id=\(current.id.uuidString)")
+        localSyncRemaining.removeFirst()
+        if localSyncRemaining.isEmpty {
+            let count = localSyncTotalCount
+            localSyncPhase = .completed(count)
+        } else {
+            localSyncPhase = .searching
+            beginLocalSyncBrowse()
+        }
+    }
+
+    private func removePendingRecording(recordingID id: UUID) {
         let info = loadPendingInfos().first { $0.id == id }
-        try? fileManager.removeItem(at: pendingDirectory.appendingPathComponent(info?.fileName ?? "\(id.uuidString).m4a"))
+        try? fileManager.removeItem(at: pendingDirectory.appendingPathComponent(
+            info?.fileName ?? "\(id.uuidString).m4a"
+        ))
         try? fileManager.removeItem(at: pendingDirectory.appendingPathComponent("\(id.uuidString).json"))
         transferError = nil
         refreshPendingCount()
-        print("WristNoteWatch: iPhone acknowledged id=\(id.uuidString)")
     }
 
     nonisolated func session(

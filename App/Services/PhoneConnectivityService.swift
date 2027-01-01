@@ -3,14 +3,7 @@ import WatchConnectivity
 import WristNoteCore
 
 final class PhoneConnectivityService: NSObject, WCSessionDelegate {
-    struct IncomingFile {
-        let recordingID: UUID
-        let startedAt: Date
-        let duration: TimeInterval
-        let temporaryAudioURL: URL
-    }
-
-    var onIncomingFile: ((IncomingFile) -> Void)?
+    var onIncomingFile: ((IncomingWatchRecording) -> Void)?
     var onReachabilityChange: ((Bool) -> Void)?
 
     private var session: WCSession?
@@ -91,7 +84,7 @@ final class PhoneConnectivityService: NSObject, WCSessionDelegate {
             return
         }
 
-        let incoming = IncomingFile(
+        let incoming = IncomingWatchRecording(
             recordingID: id,
             startedAt: startedAt,
             duration: duration,

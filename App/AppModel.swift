@@ -5,6 +5,7 @@ import Combine
 final class AppModel: ObservableObject {
     let store: RecordingStore
     let connectivity: PhoneConnectivityService
+    let localSync: PhoneLocalSyncServer
     private let processor: RecordingProcessor
 
     @Published private(set) var isPhoneReachable = false
@@ -12,8 +13,10 @@ final class AppModel: ObservableObject {
     init(store: RecordingStore? = nil) {
         let store = store ?? RecordingStore()
         let connectivity = PhoneConnectivityService()
+        let localSync = PhoneLocalSyncServer()
         self.store = store
         self.connectivity = connectivity
+        self.localSync = localSync
         self.processor = RecordingProcessor(store: store)
 
         #if DEBUG
@@ -29,6 +32,9 @@ final class AppModel: ObservableObject {
         }
         connectivity.onReachabilityChange = { [weak self] reachable in
             self?.isPhoneReachable = reachable
+        }
+        localSync.onIncomingFile = { [weak self] file in
+            self?.handleIncoming(file, acknowledgePhone: false) ?? false
         }
         connectivity.activate()
         applyRetentionPolicy()
@@ -85,7 +91,11 @@ final class AppModel: ObservableObject {
         store.purgeExpiredAudio(olderThan: days)
     }
 
-    private func handleIncoming(_ file: PhoneConnectivityService.IncomingFile) {
+    @discardableResult
+    private func handleIncoming(
+        _ file: IncomingWatchRecording,
+        acknowledgePhone: Bool = true
+    ) -> Bool {
         do {
             let recording = try store.importFromWatch(
                 recordingID: file.recordingID,
@@ -93,13 +103,17 @@ final class AppModel: ObservableObject {
                 duration: file.duration,
                 temporaryAudioURL: file.temporaryAudioURL
             )
-            connectivity.acknowledge(recordingID: recording.id)
+            if acknowledgePhone {
+                connectivity.acknowledge(recordingID: recording.id)
+            }
             try? FileManager.default.removeItem(at: file.temporaryAudioURL)
             Task { [processor] in
                 await processor.process(recordingID: recording.id)
             }
+            return true
         } catch {
             // No acknowledgement: the watch keeps the file and will retry.
+            return false
         }
     }
 }

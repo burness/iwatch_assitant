@@ -43,6 +43,9 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSMicrophoneUsageDescription: 腕录需要麦克风来录下你主动开始的内容。
+        NSLocalNetworkUsageDescription: 腕录通过本地 Wi‑Fi 在 Apple Watch 和 iPhone 之间直传录音。
+        NSBonjourServices:
+          - _wristnote._tcp
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -73,6 +76,9 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.burness.wristnote
         NSMicrophoneUsageDescription: 腕录需要麦克风来录下你主动开始的内容。
+        NSLocalNetworkUsageDescription: 腕录通过本地 Wi‑Fi 在 Apple Watch 和 iPhone 之间直传录音。
+        NSBonjourServices:
+          - _wristnote._tcp
         UIBackgroundModes:
           - audio
         CFBundleURLTypes:

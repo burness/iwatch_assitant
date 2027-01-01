@@ -62,6 +62,7 @@ struct WatchCaptureView: View {
                     Label("\(controller.pendingCount) 条等待 iPhone", systemImage: "arrow.up.circle")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                    localSyncControls
                 }
             }
             .padding(.vertical, 4)
@@ -119,12 +120,40 @@ struct WatchCaptureView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
 
+                if controller.pendingCount > 0 || controller.localSyncPhase != .idle {
+                    localSyncControls
+                }
+
                 Button("再录一条") {
                     controller.continueToIdle()
                 }
                 .buttonStyle(.bordered)
             }
             .padding(.vertical, 4)
+        }
+    }
+
+    private var localSyncControls: some View {
+        VStack(spacing: 5) {
+            if controller.localSyncPhase != .idle {
+                Text(controller.localSyncStatusText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            Button(controller.isLocalSyncActive ? "停止直传" : "Wi‑Fi 直传") {
+                controller.toggleLocalSync()
+            }
+            .font(.caption2)
+            .buttonStyle(.bordered)
+
+            if controller.localSyncPhase == .idle {
+                Text("同一 Wi‑Fi · iPhone 上开启直连")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
         }
     }
 

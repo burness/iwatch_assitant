@@ -58,6 +58,10 @@ struct SettingsView: View {
                 .disabled(store.recordings.isEmpty)
             }
 
+            Section("备用：同一 Wi‑Fi 直传") {
+                LocalSyncReceiverView(server: appModel.localSync)
+            }
+
             Section("关于") {
                 LabeledContent("版本", value: appVersion)
                 Text("腕录 · 抬腕就录，会后只看重点。")
@@ -104,5 +108,52 @@ struct SettingsView: View {
                     .lineSpacing(1.5)
             }
         }
+    }
+}
+
+private struct LocalSyncReceiverView: View {
+    @ObservedObject var server: PhoneLocalSyncServer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("系统的手表通道传不过来时，可以让两台设备连接同一个 Wi‑Fi，直接接收手表录音。")
+                .font(.footnote)
+                .foregroundStyle(WristNoteTheme.muted)
+
+            Text(server.statusText)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(statusColor)
+
+            if server.receivedCount > 0 {
+                Text("本次已接收 \(server.receivedCount) 条录音")
+                    .font(.footnote)
+                    .foregroundStyle(WristNoteTheme.muted)
+            }
+
+            Button(server.isListening ? "停止接收" : "开始等待手表直传") {
+                if server.isListening {
+                    server.stop()
+                } else {
+                    server.start()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(WristNoteTheme.accent)
+
+            Text("请保持这个页面打开。然后在 Apple Watch 腕录里点「Wi‑Fi 直传」。首次使用时系统会询问本地网络权限，请允许。")
+                .font(.caption)
+                .foregroundStyle(WristNoteTheme.muted)
+        }
+        .padding(.vertical, 4)
+        .onDisappear {
+            server.stop()
+        }
+    }
+
+    private var statusColor: Color {
+        if case .failed = server.state {
+            return WristNoteTheme.accent
+        }
+        return WristNoteTheme.ink
     }
 }
