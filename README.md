@@ -37,10 +37,11 @@
   - 首次引导与录音同意提示、设置页、清空全部
   - 原始音频默认 30 天自动删除（可改 7 / 30 / 90 天或永不），转写与摘要保留到手动删除
   - Watch 表盘 complication / Smart Stack：点按直接开始录音
-- **备用 Wi‑Fi 直传（代码已实现，待真机验收）**：
+- **备用 Wi‑Fi 直传（已在真机验证）**：
   - 不依赖 WatchConnectivity 的局域网直传，用于系统通道异常时把待传录音送到 iPhone
   - iPhone：设置 → 备用：同一 Wi‑Fi 直传 → 开始等待手表直传
   - Apple Watch：腕录 → Wi‑Fi 直传（双方需连接同一个 Wi‑Fi）
+  - 需先在 iPhone 设置里暂时关闭蓝牙，让 Watch 使用 Wi‑Fi；传输完成后再打开蓝牙
 - **M0 / 技术验证**：代码通过，待真机验收
   - [ ] 验证 Apple Watch 录音与后台音频
   - [ ] 验证 WatchConnectivity 传到 iPhone
@@ -105,10 +106,11 @@ make check        # test + test-ios + build-ios + build-watch
 当 WatchConnectivity 的安装状态或传输队列异常时：
 
 1. 在 iPhone 的腕录里打开 **设置 → 备用：同一 Wi‑Fi 直传 → 开始等待手表直传**，并保持该页面打开。
-2. 在 Apple Watch 的腕录里点 **Wi‑Fi 直传**。
-3. 首次使用时允许本地网络权限。两侧必须连接同一个 Wi‑Fi（不需要外网）。
+2. 在 iPhone **设置 → 蓝牙** 里暂时关闭蓝牙（要从设置里关闭；控制中心里断开不算），让 Watch 使用 Wi‑Fi。传输完成后再打开蓝牙。
+3. 在 Apple Watch 的腕录里点 **Wi‑Fi 直传**。
+4. 首次使用时允许腕录访问本地网络。两侧必须连接同一个 Wi‑Fi（不需要外网）。
 
-手表逐条发送待传录音，iPhone 导入成功后才回确认并删除手表的待传文件。传输走 `_wristnote._tcp` Bonjour 服务，只使用本地网络，不经过服务器。
+手机通过 `_wristnote._tcp` Bonjour 服务公布 IP 和端口；Watch 用 **URLSession 通过 HTTP** 上传，iPhone 导入成功后才回 200 并删除手表的待传文件。Watch 端不能用 `NWConnection`：watchOS 会阻止普通 App 的低层网络访问，连接只会停在 `.waiting` 并返回 `ENETDOWN`（见 Apple TN3135）。只使用本地网络，不经过服务器。
 
 > 当前机器的 iOS 模拟器没有中文 SpeechAnalyzer 语音资产，因此
 > `TranscriptionServiceTests` 会在找不到 `zh-CN` 资产时跳过；同一套

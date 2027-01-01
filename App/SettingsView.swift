@@ -140,7 +140,7 @@ private struct LocalSyncReceiverView: View {
             .buttonStyle(.borderedProminent)
             .tint(WristNoteTheme.accent)
 
-            Text("请保持这个页面打开。然后在 Apple Watch 腕录里点「Wi‑Fi 直传」。首次使用时系统会询问本地网络权限，请允许。")
+            Text("请保持这个页面打开，然后在 Apple Watch 腕录里点「Wi‑Fi 直传」。如果 iPhone 蓝牙开着，请先到系统设置 → 蓝牙里暂时关闭，传完再打开。首次使用需允许腕录访问本地网络。")
                 .font(.caption)
                 .foregroundStyle(WristNoteTheme.muted)
         }

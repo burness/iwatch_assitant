@@ -149,7 +149,7 @@ struct WatchCaptureView: View {
             .buttonStyle(.bordered)
 
             if controller.localSyncPhase == .idle {
-                Text("同一 Wi‑Fi · iPhone 上开启直连")
+                Text("同一 Wi‑Fi · iPhone 关蓝牙并开启直连")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

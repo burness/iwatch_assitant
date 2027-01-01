@@ -3,8 +3,11 @@ import Network
 import Darwin
 import WristNoteCore
 
-/// Listens on the local network for the Watch's Wi-Fi fallback client.
-/// This deliberately does not depend on WatchConnectivity.
+/// Serves uploads from the Watch's high-level URLSession client.
+///
+/// watchOS blocks raw NWConnection networking for normal apps (TN3135), so
+/// the Watch side speaks HTTP through URLSession. The iPhone listener still
+/// uses Network.framework, where low-level networking is allowed.
 @MainActor
 final class PhoneLocalSyncServer: ObservableObject {
     enum State: Equatable {
@@ -19,13 +22,15 @@ final class PhoneLocalSyncServer: ObservableObject {
     @Published private(set) var lastMessage: String?
 
     /// Returns true only when the recording was imported (or already existed).
-    /// The socket receives `OK\n` only in that case.
+    /// The Watch receives HTTP 200 only in that case.
     var onIncomingFile: ((IncomingWatchRecording) -> Bool)?
 
     private final class Receiver: @unchecked Sendable {
         let connection: NWConnection
         var headerBuffer = Data()
-        var header: LocalSyncHeader?
+        var recordingID: UUID?
+        var startedAt: Date?
+        var duration: TimeInterval = 0
         var fileHandle: FileHandle?
         var temporaryURL: URL?
         var bytesRemaining = 0
@@ -167,7 +172,7 @@ final class PhoneLocalSyncServer: ObservableObject {
     private func receiveHeader(for receiver: Receiver) {
         receiver.connection.receive(
             minimumIncompleteLength: 1,
-            maximumLength: 1024
+            maximumLength: 4_096
         ) { [weak self] data, _, isComplete, error in
             Task { @MainActor in
                 self?.handleHeaderChunk(
@@ -191,42 +196,87 @@ final class PhoneLocalSyncServer: ObservableObject {
             receiver.headerBuffer.append(data)
         }
 
-        if let newline = receiver.headerBuffer.firstIndex(of: LocalSyncProtocol.lineDelimiter) {
-            let line = receiver.headerBuffer.subdata(in: 0..<newline)
-            guard let header = try? LocalSyncHeader.decode(line: line) else {
-                reject(receiver, message: "录音头信息无效")
-                return
-            }
-
-            let remainderStart = receiver.headerBuffer.index(after: newline)
-            let remainder = receiver.headerBuffer.subdata(in: remainderStart..<receiver.headerBuffer.count)
+        let separator = Data("\r\n\r\n".utf8)
+        if let range = receiver.headerBuffer.range(of: separator) {
+            let headerData = receiver.headerBuffer.subdata(in: 0..<range.lowerBound)
+            let remainder = receiver.headerBuffer.subdata(
+                in: range.upperBound..<receiver.headerBuffer.count
+            )
             receiver.headerBuffer = Data()
-            beginFile(header, remainder: remainder, receiver: receiver)
-        } else if error != nil || isComplete || receiver.headerBuffer.count > LocalSyncProtocol.maxHeaderBytes {
-            reject(receiver, message: "录音头信息不完整")
+            beginRequest(headerData: headerData, remainder: remainder, receiver: receiver)
+        } else if error != nil || isComplete || receiver.headerBuffer.count > 16_384 {
+            reject(receiver, status: "400 Bad Request", message: "HTTP 请求头不完整")
         } else {
             receiveHeader(for: receiver)
         }
     }
 
-    private func beginFile(
-        _ header: LocalSyncHeader,
-        remainder: Data,
-        receiver: Receiver
-    ) {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("wristnote-localsync-\(header.recordingID.uuidString).m4a")
-        try? FileManager.default.removeItem(at: url)
-        guard FileManager.default.createFile(atPath: url.path, contents: nil),
-              let handle = try? FileHandle(forWritingTo: url) else {
-            reject(receiver, message: "无法创建录音临时文件")
+    private func beginRequest(headerData: Data, remainder: Data, receiver: Receiver) {
+        guard let text = String(data: headerData, encoding: .utf8) else {
+            reject(receiver, status: "400 Bad Request", message: "HTTP 请求头编码无效")
+            return
+        }
+        let lines = text.components(separatedBy: "\r\n")
+        guard let requestLine = lines.first else {
+            reject(receiver, status: "400 Bad Request", message: "缺少 HTTP 请求行")
+            return
+        }
+        let requestParts = requestLine.split(separator: " ", omittingEmptySubsequences: true)
+        guard requestParts.count >= 3,
+              requestParts[0] == "POST",
+              let components = URLComponents(string: "http://wristnote.local\(requestParts[1])"),
+              components.path.hasPrefix("/recording/"),
+              let recordingID = UUID(uuidString: String(components.path.dropFirst("/recording/".count)))
+        else {
+            reject(receiver, status: "404 Not Found", message: "无效的录音上传地址")
             return
         }
 
-        receiver.header = header
+        var headers: [String: String] = [:]
+        for line in lines.dropFirst() where !line.isEmpty {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let name = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            headers[name] = value
+        }
+
+        guard let startedString = components.queryItems?.first(where: { $0.name == "startedAt" })?.value,
+              let startedSeconds = Double(startedString),
+              let durationString = components.queryItems?.first(where: { $0.name == "duration" })?.value,
+              let duration = Double(durationString),
+              let lengthString = headers["content-length"],
+              let length = Int(lengthString),
+              length > 0,
+              length <= LocalSyncProtocol.maxAudioByteCount
+        else {
+            reject(receiver, status: "400 Bad Request", message: "录音请求头无效")
+            return
+        }
+
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wristnote-localsync-\(recordingID.uuidString).m4a")
+        try? FileManager.default.removeItem(at: url)
+        guard FileManager.default.createFile(atPath: url.path, contents: nil),
+              let handle = try? FileHandle(forWritingTo: url) else {
+            reject(receiver, status: "500 Internal Server Error", message: "无法创建录音临时文件")
+            return
+        }
+
+        receiver.recordingID = recordingID
+        receiver.startedAt = Date(timeIntervalSince1970: startedSeconds)
+        receiver.duration = max(0, duration)
         receiver.temporaryURL = url
         receiver.fileHandle = handle
-        receiver.bytesRemaining = header.audioByteCount
+        receiver.bytesRemaining = length
+
+        if headers["expect"]?.lowercased().contains("100-continue") == true {
+            receiver.connection.send(
+                content: Data("HTTP/1.1 100 Continue\r\n\r\n".utf8),
+                contentContext: .defaultMessage,
+                isComplete: false,
+                completion: .contentProcessed { _ in }
+            )
+        }
 
         if !remainder.isEmpty {
             appendAudio(remainder, receiver: receiver)
@@ -250,7 +300,7 @@ final class PhoneLocalSyncServer: ObservableObject {
                 if let data, !data.isEmpty {
                     self.appendAudio(data, receiver: receiver)
                 } else if error != nil || isComplete {
-                    self.reject(receiver, message: "录音传输中断")
+                    self.reject(receiver, status: "400 Bad Request", message: "录音传输中断")
                 } else {
                     self.receiveBody(receiver)
                 }
@@ -265,7 +315,7 @@ final class PhoneLocalSyncServer: ObservableObject {
         do {
             try receiver.fileHandle?.write(contentsOf: chunk)
         } catch {
-            reject(receiver, message: "写入录音失败")
+            reject(receiver, status: "500 Internal Server Error", message: "写入录音失败")
             return
         }
         receiver.bytesRemaining -= count
@@ -277,18 +327,20 @@ final class PhoneLocalSyncServer: ObservableObject {
     }
 
     private func finishFile(_ receiver: Receiver) {
-        guard let header = receiver.header,
-              let url = receiver.temporaryURL else {
-            reject(receiver, message: "录音内容不完整")
+        guard let recordingID = receiver.recordingID,
+              let startedAt = receiver.startedAt,
+              let url = receiver.temporaryURL
+        else {
+            reject(receiver, status: "400 Bad Request", message: "录音内容不完整")
             return
         }
         try? receiver.fileHandle?.close()
         receiver.fileHandle = nil
 
         let incoming = IncomingWatchRecording(
-            recordingID: header.recordingID,
-            startedAt: header.startedAt,
-            duration: header.duration,
+            recordingID: recordingID,
+            startedAt: startedAt,
+            duration: receiver.duration,
             temporaryAudioURL: url
         )
         let accepted = onIncomingFile?(incoming) ?? false
@@ -296,36 +348,47 @@ final class PhoneLocalSyncServer: ObservableObject {
             receivedCount += 1
             lastMessage = "已收到 \(receivedCount) 条录音"
             state = .waiting
-            print("WristNotePhone: local sync received id=\(header.recordingID.uuidString) bytes=\(header.audioByteCount)")
+            print("WristNotePhone: local sync received id=\(recordingID.uuidString)")
         } else {
             lastMessage = "录音导入失败，等待设备重试…"
             state = .waiting
         }
 
-        let reply = accepted ? LocalSyncProtocol.successLine : LocalSyncProtocol.failureLine
-        receiver.connection.send(
-            content: reply,
-            contentContext: .defaultMessage,
-            isComplete: true,
-            completion: .contentProcessed { [weak self] _ in
-                Task { @MainActor in
-                    self?.cleanup(receiver, deleteTemporaryFile: !accepted)
-                }
-            }
+        sendResponse(
+            receiver,
+            status: accepted ? "200 OK" : "500 Internal Server Error",
+            body: accepted ? "OK\n" : "ERR\n",
+            deleteTemporaryFile: !accepted
         )
     }
 
-    private func reject(_ receiver: Receiver, message: String) {
+    private func reject(_ receiver: Receiver, status: String, message: String) {
         guard !receiver.hasClosed else { return }
         lastMessage = message
         state = listener == nil ? .stopped : .waiting
+        sendResponse(receiver, status: status, body: "ERR\n", deleteTemporaryFile: true)
+    }
+
+    private func sendResponse(
+        _ receiver: Receiver,
+        status: String,
+        body: String,
+        deleteTemporaryFile: Bool
+    ) {
+        let bodyData = Data(body.utf8)
+        let headers = "HTTP/1.1 \(status)\r\n" +
+            "Content-Type: text/plain; charset=utf-8\r\n" +
+            "Content-Length: \(bodyData.count)\r\n" +
+            "Connection: close\r\n\r\n"
+        var response = Data(headers.utf8)
+        response.append(bodyData)
         receiver.connection.send(
-            content: LocalSyncProtocol.failureLine,
+            content: response,
             contentContext: .defaultMessage,
             isComplete: true,
             completion: .contentProcessed { [weak self] _ in
                 Task { @MainActor in
-                    self?.cleanup(receiver, deleteTemporaryFile: true)
+                    self?.cleanup(receiver, deleteTemporaryFile: deleteTemporaryFile)
                 }
             }
         )
