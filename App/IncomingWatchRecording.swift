@@ -1,7 +1,7 @@
 import Foundation
 
-/// A recording received from the Watch, before it is imported into the
-/// recording store. Used by both the WatchConnectivity and Wi-Fi receivers.
+/// A recording downloaded from WebDAV, before it is imported into the
+/// recording store.
 struct IncomingWatchRecording {
     let recordingID: UUID
     let startedAt: Date

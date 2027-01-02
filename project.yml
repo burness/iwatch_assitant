@@ -45,9 +45,7 @@ targets:
         NSMicrophoneUsageDescription: 腕录需要麦克风来录下你主动开始的内容。
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSLocalNetworkUsageDescription: 腕录通过本地网络与 Apple Watch、你配置的 NAS WebDAV 同步录音。
-        NSBonjourServices:
-          - _wristnote._tcp
+        NSLocalNetworkUsageDescription: 腕录通过本地网络连接你配置的 NAS WebDAV 同步录音。
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -80,9 +78,7 @@ targets:
         NSMicrophoneUsageDescription: 腕录需要麦克风来录下你主动开始的内容。
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSLocalNetworkUsageDescription: 腕录通过本地网络与 iPhone、你配置的 NAS WebDAV 同步录音。
-        NSBonjourServices:
-          - _wristnote._tcp
+        NSLocalNetworkUsageDescription: 腕录通过本地网络连接你配置的 NAS WebDAV 同步录音。
         UIBackgroundModes:
           - audio
         CFBundleURLTypes:

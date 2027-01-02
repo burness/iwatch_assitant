@@ -20,8 +20,8 @@ public struct RemoteRecordingPayload: Sendable {
     }
 }
 
-/// A replaceable cloud sync backend. CloudKit and WebDAV both implement this
-/// protocol; the recording UI and store never depend on a specific vendor.
+/// A replaceable recording sync backend. WebDAV implements this protocol; the
+/// recording UI and store never depend on a specific vendor.
 public protocol RemoteRecordingSyncProvider: Sendable {
     var displayName: String { get }
     func upload(

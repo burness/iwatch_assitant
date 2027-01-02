@@ -12,7 +12,7 @@ struct WebDAVSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("iCloud 不可用或失败时，使用这里的 WebDAV 文件夹兜底：Watch 录完音或打开 App 自动上传，iPhone 打开 App 自动拉取并整理。不需要按钮，也不需要关闭蓝牙。")
+            Text("Watch 录完音或打开 App 会自动上传到这个 WebDAV 文件夹；iPhone 打开 App 后自动拉取并整理。不需要按钮，也不需要关闭蓝牙。")
                 .font(.footnote)
                 .foregroundStyle(WristNoteTheme.muted)
 

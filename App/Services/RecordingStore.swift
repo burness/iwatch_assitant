@@ -27,8 +27,8 @@ final class RecordingStore: ObservableObject {
         return fileManager.fileExists(atPath: url.path) ? url : nil
     }
 
-    /// Imports a file handed over from the watch. Returns the existing record
-    /// if this file was already imported (WatchConnectivity may redeliver).
+    /// Imports a file downloaded from WebDAV. Returns the existing record if
+    /// this file was already imported (the upload may be redelivered).
     @discardableResult
     func importFromWatch(
         recordingID: UUID,

@@ -36,13 +36,10 @@ enum WatchBackgroundRefreshScheduler {
 }
 
 /// Background refresh has no SwiftUI controller attached, so it works directly
-/// with the same pending directory, iCloud entitlement, and WebDAV settings as
-/// the foreground path. iCloud is always tried first.
+/// with the same pending directory and WebDAV settings as the foreground path.
 enum WatchBackgroundSyncUploader {
     static func hasPendingWork() -> Bool {
-        guard RecordingCloudAvailability.hasCloudKitEntitlement
-            || WebDAVSettingsStore.loadConfiguration() != nil
-        else { return false }
+        guard WebDAVSettingsStore.loadConfiguration() != nil else { return false }
         return !pendingInfos().isEmpty
     }
 
@@ -72,22 +69,11 @@ enum WatchBackgroundSyncUploader {
     @MainActor
     static func uploadPending() async -> Int {
         let directory = pendingDirectory
-        var infos = pendingInfos()
+        let infos = pendingInfos()
         guard !infos.isEmpty else { return 0 }
-        let cloudAvailable = RecordingCloudAvailability.hasCloudKitEntitlement
-        let configuration = WebDAVSettingsStore.loadConfiguration()
-        guard cloudAvailable || configuration != nil else { return 0 }
-
-        var uploaded = 0
-        if cloudAvailable {
-            let provider = CloudKitRecordingSyncProvider()
-            uploaded += await upload(infos, using: provider, directory: directory)
-            infos = pendingInfos()
-        }
-        if !infos.isEmpty, let configuration {
-            let provider = WebDAVRecordingSyncProvider(configuration: configuration)
-            uploaded += await upload(infos, using: provider, directory: directory)
-        }
+        guard let configuration = WebDAVSettingsStore.loadConfiguration() else { return 0 }
+        let provider = WebDAVRecordingSyncProvider(configuration: configuration)
+        let uploaded = await upload(infos, using: provider, directory: directory)
         return uploaded
     }
 

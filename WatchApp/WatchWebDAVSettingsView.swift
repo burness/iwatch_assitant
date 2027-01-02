@@ -13,10 +13,10 @@ struct WatchWebDAVSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text("备用 · WebDAV 同步")
+                Text("WebDAV 自动同步")
                     .font(.headline)
 
-                Text("iCloud 是首选，不需要填写此项。iCloud 不可用或失败时，才用这里的 WebDAV 兜底；填 iPhone 上同一份文件夹和账号。")
+                Text("填 iPhone 上同一份 WebDAV 文件夹和账号。录完音或打开 App 会自动上传。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
