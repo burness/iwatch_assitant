@@ -1,6 +1,30 @@
 import CloudKit
 import Foundation
 
+public enum RecordingCloudAvailability {
+    public static let cloudKitContainerIdentifier = "iCloud.com.burness.wristnote"
+
+    /// A personal development team cannot sign iCloud capabilities. Checking
+    /// the profile keeps an unentitled build from calling CKContainer (which
+    /// traps without the entitlement), while a properly signed build switches
+    /// to iCloud automatically.
+    public static var hasCloudKitEntitlement: Bool {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        if let profileURL = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+           let data = try? Data(contentsOf: profileURL),
+           let profile = String(data: data, encoding: .isoLatin1) {
+            return profile.contains(cloudKitContainerIdentifier)
+        }
+        // App Store re-signing strips embedded.mobileprovision. Entitlements
+        // are verified at archive/install time; runtime account failures are
+        // handled as normal errors and fall back to WebDAV.
+        return true
+        #endif
+    }
+}
+
 public enum CloudKitRecordingSyncError: Error, LocalizedError {
     case malformedRecord
     case accountUnavailable
@@ -22,7 +46,9 @@ public final class CloudKitRecordingSyncProvider: RemoteRecordingSyncProvider, @
     private let database: CKDatabase
     private let recordType = "RecordingTransfer"
 
-    public init(containerIdentifier: String = "iCloud.com.burness.wristnote") {
+    public init(
+        containerIdentifier: String = RecordingCloudAvailability.cloudKitContainerIdentifier
+    ) {
         self.containerIdentifier = containerIdentifier
         self.database = CKContainer(identifier: containerIdentifier).privateCloudDatabase
     }

@@ -34,11 +34,11 @@ struct RecordingLibraryView: View {
         .onChange(of: scenePhase) { _, value in
             if value == .active {
                 appModel.resumeUnfinished()
-                appModel.fetchWebDAVRecordingsIfNeeded()
+                appModel.fetchRemoteRecordingsIfNeeded()
             }
         }
         .onAppear {
-            appModel.fetchWebDAVRecordingsIfNeeded()
+            appModel.fetchRemoteRecordingsIfNeeded()
         }
     }
 

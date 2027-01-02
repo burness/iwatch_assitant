@@ -37,13 +37,14 @@
   - 首次引导与录音同意提示、设置页、清空全部
   - 原始音频默认 30 天自动删除（可改 7 / 30 / 90 天或永不），转写与摘要保留到手动删除
   - Watch 表盘 complication / Smart Stack：点按直接开始录音
-- **自动同步 · WebDAV（2027-01-02 真机验证）**：
+- **同步：iCloud 首选，WebDAV 兜底（WebDAV 2027-01-02 真机验证）**：
+  - 优先尝试 CloudKit 私有库（当前 Apple 账户的 iCloud）；iCloud 未授权、未登录或失败时才使用 WebDAV
   - 在 iPhone 和 Apple Watch 的腕录中各自填写同一份 HTTPS WebDAV 文件夹和账号
   - Watch 录完音或打开 App 后自动上传；iPhone 打开 App 后自动拉取、导入并删除服务器上的文件
   - 不需要手动点按钮，也不需要关闭 iPhone 蓝牙
   - 另加 watchOS 后台刷新调度：暂未传完时由系统在后台再试；watchOS 不允许第三方 App 永久常驻，不能保证实时
   - 可接坚果云、Nextcloud、群晖等支持 WebDAV 的服务；原始音频会上传到用户自己的 WebDAV 服务器
-- **CloudKit 私有库同步**：provider 代码已写好，但当前是 Personal Development Team，Apple 不允许 iCloud capability；需要 Apple Developer Program 付费团队后才能启用
+- **CloudKit 私有库同步**：代码已接入第一优先级，但当前 Xcode 只有 Personal Development Team，Apple 不允许 iCloud capability；需要切换 Apple Developer Program 付费团队并添加 iCloud capability 后才能真机验证
 - **旧版同 Wi‑Fi 直传**：入口已移除（watchOS 会优先经 iPhone 代理，蓝牙开着时无法连本地 HTTP）
 - **M0 / 技术验证**：代码通过，待真机验收
   - [ ] 验证 Apple Watch 录音与后台音频
@@ -104,9 +105,19 @@ make check        # test + test-ios + build-ios + build-watch
 
 当前 Release archive（未签名）已通过，watch App 与 Widget 都以 `PlugIns/` 形式嵌入。
 
-## 自动同步 · WebDAV
+## 同步优先级：iCloud 首选，WebDAV 兜底
 
-1. 在 iPhone 的腕录里打开 **设置 → 自动同步 · WebDAV**，填写 HTTPS 文件夹地址、用户名、应用密码并保存。
+Watch 上传和 iPhone 拉取都会先检查 `RecordingCloudAvailability.hasCloudKitEntitlement`：
+
+- 有 iCloud capability 的签名构建：先尝试 CloudKit 私有库；失败或账号不可用时才回退 WebDAV。
+- 当前 Personal Team 签名构建：`embedded.mobileprovision` 中没有 `iCloud.com.burness.wristnote`，自动跳过 CloudKit，直接走 WebDAV，不会因未授权调用 `CKContainer` 崩溃。
+- App Store 构建会去掉 `embedded.mobileprovision`；运行时代码将视为已授权，由签名阶段校验 entitlement，账号不可用时回退 WebDAV。
+
+启用 iCloud：在付费团队下，为 WristNote / WristNoteWatch 两个 target 添加 iCloud → CloudKit，container 用 `iCloud.com.burness.wristnote`，并把 `CODE_SIGN_ENTITLEMENTS` 指到 `Entitlements/WristNote.entitlements` / `Entitlements/WristNoteWatch.entitlements`。同一次提交会优先走 iCloud，不需要再改同步代码。**iCloud 路径尚未真机验证，因为当前团队无法签 iCloud capability。**
+
+## 自动同步 · WebDAV（备用）
+
+1. 在 iPhone 的腕录里打开 **设置 → 备用同步 · WebDAV**，填写 HTTPS 文件夹地址、用户名、应用密码并保存。
 2. 在 Apple Watch 的腕录里点 **WebDAV 同步设置**，填写同一份地址和账号。
 3. 以后 Watch 录完音或打开 App 会自动上传；iPhone 打开 App 会自动拉取、导入，导入成功后从 WebDAV 删除该录音的两个文件。
 

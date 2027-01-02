@@ -12,7 +12,7 @@ struct WebDAVSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("启用后，Watch 录完音或打开 App 时会自动上传到这个 WebDAV 文件夹；iPhone 打开 App 后会自动拉取并整理。不需要按钮，也不需要关闭蓝牙。")
+            Text("iCloud 不可用或失败时，使用这里的 WebDAV 文件夹兜底：Watch 录完音或打开 App 自动上传，iPhone 打开 App 自动拉取并整理。不需要按钮，也不需要关闭蓝牙。")
                 .font(.footnote)
                 .foregroundStyle(WristNoteTheme.muted)
 
@@ -46,7 +46,7 @@ struct WebDAVSettingsSection: View {
                     .font(.footnote)
                     .foregroundStyle(WristNoteTheme.muted)
             }
-            if let status = appModel.webDAVSyncStatus {
+            if let status = appModel.remoteSyncStatus {
                 Text(status)
                     .font(.footnote)
                     .foregroundStyle(WristNoteTheme.muted)
@@ -76,7 +76,7 @@ struct WebDAVSettingsSection: View {
             )
             hasSavedConfiguration = true
             message = "已保存。下次打开 App 或录完音会自动同步。"
-            appModel.fetchWebDAVRecordingsIfNeeded()
+            appModel.fetchRemoteRecordingsIfNeeded()
         } catch {
             message = "保存失败：\(error.localizedDescription)"
         }

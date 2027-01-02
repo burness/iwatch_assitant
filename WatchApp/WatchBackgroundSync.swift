@@ -7,8 +7,8 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
         for task in backgroundTasks {
             if let refreshTask = task as? WKApplicationRefreshBackgroundTask {
                 Task { @MainActor in
-                    let uploaded = await WatchBackgroundWebDAVUploader.uploadPending()
-                    if WatchBackgroundWebDAVUploader.hasPendingWork() {
+                    let uploaded = await WatchBackgroundSyncUploader.uploadPending()
+                    if WatchBackgroundSyncUploader.hasPendingWork() {
                         WatchBackgroundRefreshScheduler.schedule(
                             after: uploaded > 0 ? 60 : 15 * 60
                         )
@@ -36,40 +36,70 @@ enum WatchBackgroundRefreshScheduler {
 }
 
 /// Background refresh has no SwiftUI controller attached, so it works directly
-/// with the same pending directory and WebDAV settings as the foreground path.
-enum WatchBackgroundWebDAVUploader {
+/// with the same pending directory, iCloud entitlement, and WebDAV settings as
+/// the foreground path. iCloud is always tried first.
+enum WatchBackgroundSyncUploader {
     static func hasPendingWork() -> Bool {
-        guard WebDAVSettingsStore.loadConfiguration() != nil else { return false }
+        guard RecordingCloudAvailability.hasCloudKitEntitlement
+            || WebDAVSettingsStore.loadConfiguration() != nil
+        else { return false }
+        return !pendingInfos().isEmpty
+    }
+
+    private static var pendingDirectory: URL {
         let fileManager = FileManager.default
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fileManager.temporaryDirectory
-        let directory = base
+        return base
             .appendingPathComponent("WristNote", isDirectory: true)
             .appendingPathComponent("PendingRecordings", isDirectory: true)
-        return (try? fileManager.contentsOfDirectory(atPath: directory.path))?
-            .contains { $0.hasSuffix(".json") } ?? false
+    }
+
+    private static func pendingInfos() -> [PendingRecordingInfo] {
+        let directory = pendingDirectory
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil
+        )) ?? []
+        return files.compactMap { url in
+            guard url.pathExtension == "json",
+                  let data = try? Data(contentsOf: url)
+            else { return nil }
+            return try? JSONDecoder().decode(PendingRecordingInfo.self, from: data)
+        }
     }
 
     @MainActor
     static func uploadPending() async -> Int {
-        guard let configuration = WebDAVSettingsStore.loadConfiguration() else { return 0 }
-        let fileManager = FileManager.default
-        let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fileManager.temporaryDirectory
-        let directory = base
-            .appendingPathComponent("WristNote", isDirectory: true)
-            .appendingPathComponent("PendingRecordings", isDirectory: true)
-        guard let files = try? fileManager.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: nil
-        ) else { return 0 }
+        let directory = pendingDirectory
+        var infos = pendingInfos()
+        guard !infos.isEmpty else { return 0 }
+        let cloudAvailable = RecordingCloudAvailability.hasCloudKitEntitlement
+        let configuration = WebDAVSettingsStore.loadConfiguration()
+        guard cloudAvailable || configuration != nil else { return 0 }
 
-        let provider = WebDAVRecordingSyncProvider(configuration: configuration)
         var uploaded = 0
-        for infoURL in files where infoURL.pathExtension == "json" {
-            guard let data = try? Data(contentsOf: infoURL),
-                  let info = try? JSONDecoder().decode(PendingRecordingInfo.self, from: data)
-            else { continue }
+        if cloudAvailable {
+            let provider = CloudKitRecordingSyncProvider()
+            uploaded += await upload(infos, using: provider, directory: directory)
+            infos = pendingInfos()
+        }
+        if !infos.isEmpty, let configuration {
+            let provider = WebDAVRecordingSyncProvider(configuration: configuration)
+            uploaded += await upload(infos, using: provider, directory: directory)
+        }
+        return uploaded
+    }
+
+    @MainActor
+    private static func upload(
+        _ infos: [PendingRecordingInfo],
+        using provider: any RemoteRecordingSyncProvider,
+        directory: URL
+    ) async -> Int {
+        let fileManager = FileManager.default
+        var uploaded = 0
+        for info in infos {
             let audioURL = directory.appendingPathComponent(info.fileName)
             guard fileManager.fileExists(atPath: audioURL.path) else { continue }
             do {
@@ -80,10 +110,13 @@ enum WatchBackgroundWebDAVUploader {
                     audioURL: audioURL
                 )
                 try? fileManager.removeItem(at: audioURL)
-                try? fileManager.removeItem(at: infoURL)
+                try? fileManager.removeItem(
+                    at: directory.appendingPathComponent("\(info.id.uuidString).json")
+                )
                 uploaded += 1
             } catch {
-                print("WristNoteWatch: background WebDAV upload failed: \(error.localizedDescription)")
+                print("WristNoteWatch: background upload failed: \(error.localizedDescription)")
+                break
             }
         }
         return uploaded

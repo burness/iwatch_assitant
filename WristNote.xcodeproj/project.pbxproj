@@ -32,6 +32,7 @@
 		7B0520EC5CE524878E99A23C /* WristNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0ABDEA77C012665E25C87609 /* WristNoteCore */; };
 		7D61A3138423336ACC59BDB9 /* PhoneLocalSyncServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37AB6C2492EF2B700B8309BB /* PhoneLocalSyncServer.swift */; };
 		81C1F7F4198422E2411B6560 /* RecordingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADFCA32F3B14BE2EB42A11EA /* RecordingStoreTests.swift */; };
+		8AE70310D9B6A1EA44371425 /* ICloudSyncSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76EB88B93626CA2876B769EA /* ICloudSyncSection.swift */; };
 		8CC85E0B53B6EEC26725CAA7 /* DeepSeekSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EDC5CE77A2DB34352C8BCEA /* DeepSeekSummaryService.swift */; };
 		9099FD1B1E8BD3BA62475D9D /* WatchBackgroundSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE25A0DAEDE0D521A2D1247 /* WatchBackgroundSync.swift */; };
 		93258ED8894DA95657C9F99D /* WristNoteTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27E38DFD3A9D3BE8EFB48C2 /* WristNoteTheme.swift */; };
@@ -121,6 +122,7 @@
 		67970149EF4F6A663F46CE6F /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		6C2AD516894D8CFD60AA81D1 /* RecordingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStore.swift; sourceTree = "<group>"; };
 		6F693212E33E6D9D4EA15592 /* WebDAVSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVSettingsSection.swift; sourceTree = "<group>"; };
+		76EB88B93626CA2876B769EA /* ICloudSyncSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICloudSyncSection.swift; sourceTree = "<group>"; };
 		7975CDBF06315FDB0BAF9C8F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7E193DB56AB12547566B27CF /* WristNoteWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WristNoteWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AF81BCA54BE7EE8D47AFE24 /* WristNoteCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WristNoteCore; path = Packages/WristNoteCore; sourceTree = SOURCE_ROOT; };
@@ -207,6 +209,7 @@
 				4CB8466F119E62D068BDBBF7 /* AppModel.swift */,
 				CF1AF55ADE56D6135DAB8B26 /* Assets.xcassets */,
 				275136F809AF5DDEF9E6E0B7 /* DebugRootView.swift */,
+				76EB88B93626CA2876B769EA /* ICloudSyncSection.swift */,
 				60A783724C5550082ED743BD /* IncomingWatchRecording.swift */,
 				135EF8A525C5134B89D70004 /* Info.plist */,
 				67970149EF4F6A663F46CE6F /* OnboardingView.swift */,
@@ -479,6 +482,7 @@
 				BB3A2C9D757F6E91B5E4B6BF /* DeepSeekConfiguration.swift in Sources */,
 				8CC85E0B53B6EEC26725CAA7 /* DeepSeekSummaryService.swift in Sources */,
 				E26CD0FECC17A803B7FA7C74 /* FoundationModelsSummaryService.swift in Sources */,
+				8AE70310D9B6A1EA44371425 /* ICloudSyncSection.swift in Sources */,
 				3830E348A35CFC17AF5EA0BB /* IncomingWatchRecording.swift in Sources */,
 				963BAB5E8545C535C030D756 /* OnboardingView.swift in Sources */,
 				18619B7CD58B76EE8E1979FF /* PhoneConnectivityService.swift in Sources */,

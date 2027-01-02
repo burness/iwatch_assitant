@@ -35,7 +35,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     @Published private(set) var isReachable = false
     @Published private(set) var transferError: String?
     @Published private(set) var localSyncPhase: LocalSyncPhase = .idle
-    @Published private(set) var webDAVSyncStatus: String?
+    @Published private(set) var remoteSyncStatus: String?
 
     private let logger = Logger(subsystem: "com.burness.wristnote.watchkitapp", category: "recording")
     private let fileManager = FileManager.default
@@ -54,7 +54,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
     private var localSyncRemaining: [PendingRecordingInfo] = []
     private var localSyncTotalCount = 0
     private var localSyncCurrent: PendingRecordingInfo?
-    private var isWebDAVUploading = false
+    private var isUploading = false
 
     override init() {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -119,7 +119,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
 
     var savedStatusText: String {
         if pendingCount > 0 { return transferStatusText }
-        if let webDAVSyncStatus { return webDAVSyncStatus }
+        if let remoteSyncStatus { return remoteSyncStatus }
         return "iPhone 已收到，稍后查看整理结果"
     }
 
@@ -127,7 +127,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         refreshPendingCount()
         refreshSessionState()
         sendPendingRecordings()
-        uploadPendingRecordingsToWebDAVIfNeeded()
+        uploadPendingRecordingsIfNeeded()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-localSyncAutoStart"),
            localSyncPhase == .idle {
@@ -141,7 +141,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
 
     func startRecording() async {
         guard !isBusy, phase != .recording else { return }
-        webDAVSyncStatus = nil
+        remoteSyncStatus = nil
         if isLocalSyncActive {
             stopLocalSync()
         } else if localSyncPhase != .idle {
@@ -249,53 +249,96 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         refreshPendingCount()
         phase = .saved
         sendPendingRecordings()
-        uploadPendingRecordingsToWebDAVIfNeeded()
+        uploadPendingRecordingsIfNeeded()
     }
 
-    /// Automatic WebDAV upload whenever the Watch app becomes active or
-    /// finishes a recording. No button and no Bluetooth toggle: CloudKit is
-    /// unavailable on a personal team, while WebDAV works over the internet
-    /// route the system already provides through the paired iPhone.
-    func uploadPendingRecordingsToWebDAVIfNeeded() {
-        guard !isWebDAVUploading, !isRecording else { return }
-        guard let configuration = WebDAVSettingsStore.loadConfiguration() else {
-            print("WristNoteWatch: WebDAV upload skipped (not configured)")
+    /// Automatic sync whenever the Watch app becomes active or finishes a
+    /// recording. iCloud (CloudKit private database) is attempted first.
+    /// WebDAV is attempted only for recordings that remain after iCloud is
+    /// unavailable or fails.
+    func uploadPendingRecordingsIfNeeded() {
+        guard !isUploading, !isRecording else { return }
+        let cloudAvailable = RecordingCloudAvailability.hasCloudKitEntitlement
+        let configuration = WebDAVSettingsStore.loadConfiguration()
+        guard cloudAvailable || configuration != nil else {
+            print("WristNoteWatch: sync skipped (iCloud unavailable and WebDAV not configured)")
             return
         }
         let infos = loadPendingInfos()
         guard !infos.isEmpty else { return }
-        isWebDAVUploading = true
+        isUploading = true
         WatchBackgroundRefreshScheduler.schedule(after: 5 * 60)
         Task { [weak self] in
             guard let self else { return }
-            let provider = WebDAVRecordingSyncProvider(configuration: configuration)
-            var uploaded = 0
-            do {
-                for info in infos {
-                    let url = self.pendingDirectory.appendingPathComponent(info.fileName)
-                    guard self.fileManager.fileExists(atPath: url.path) else { continue }
-                    print("WristNoteWatch: WebDAV upload start id=\(info.id.uuidString)")
-                    try await provider.upload(
-                        recordingID: info.id,
-                        startedAt: info.startedAt,
-                        duration: info.duration,
-                        audioURL: url
-                    )
-                    self.removePendingRecording(recordingID: info.id)
-                    uploaded += 1
-                    print("WristNoteWatch: WebDAV upload done id=\(info.id.uuidString)")
+            var parts: [String] = []
+            var cloudUploaded = 0
+
+            if cloudAvailable {
+                let provider = CloudKitRecordingSyncProvider()
+                let result = await self.uploadInfos(infos, using: provider, label: "iCloud")
+                cloudUploaded = result.uploaded
+                if cloudUploaded > 0 {
+                    parts.append("iCloud 已上传 \(cloudUploaded) 条")
                 }
-                if uploaded > 0 {
-                    self.webDAVSyncStatus = "已自动上传 \(uploaded) 条到 WebDAV"
+                if let error = result.error {
+                    parts.append("iCloud 失败：\(error)")
+                    print("WristNoteWatch: iCloud upload failed: \(error)")
                 }
-            } catch {
-                self.webDAVSyncStatus = "WebDAV 上传失败：\(error.localizedDescription)"
-                print("WristNoteWatch: WebDAV upload failed: \(error.localizedDescription)")
             }
-            self.isWebDAVUploading = false
+
+            if let configuration {
+                let remaining = self.loadPendingInfos()
+                if !remaining.isEmpty {
+                    let provider = WebDAVRecordingSyncProvider(configuration: configuration)
+                    let result = await self.uploadInfos(remaining, using: provider, label: "WebDAV")
+                    if result.uploaded > 0 {
+                        parts.append(
+                            cloudUploaded > 0
+                                ? "WebDAV 补传 \(result.uploaded) 条"
+                                : "WebDAV 已上传 \(result.uploaded) 条"
+                        )
+                    }
+                    if let error = result.error {
+                        parts.append("WebDAV 失败：\(error)")
+                        print("WristNoteWatch: WebDAV upload failed: \(error)")
+                    }
+                }
+            }
+
+            if !parts.isEmpty {
+                self.remoteSyncStatus = parts.joined(separator: "；")
+            }
+            self.isUploading = false
             if self.pendingCount > 0 {
                 WatchBackgroundRefreshScheduler.schedule(after: 15 * 60)
             }
+        }
+    }
+
+    private func uploadInfos(
+        _ infos: [PendingRecordingInfo],
+        using provider: any RemoteRecordingSyncProvider,
+        label: String
+    ) async -> (uploaded: Int, error: String?) {
+        var uploaded = 0
+        do {
+            for info in infos {
+                let url = pendingDirectory.appendingPathComponent(info.fileName)
+                guard fileManager.fileExists(atPath: url.path) else { continue }
+                print("WristNoteWatch: \(label) upload start id=\(info.id.uuidString)")
+                try await provider.upload(
+                    recordingID: info.id,
+                    startedAt: info.startedAt,
+                    duration: info.duration,
+                    audioURL: url
+                )
+                removePendingRecording(recordingID: info.id)
+                uploaded += 1
+                print("WristNoteWatch: \(label) upload done id=\(info.id.uuidString)")
+            }
+            return (uploaded, nil)
+        } catch {
+            return (uploaded, error.localizedDescription)
         }
     }
 

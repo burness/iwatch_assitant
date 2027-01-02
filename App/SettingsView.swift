@@ -33,7 +33,11 @@ struct SettingsView: View {
                 DeepSeekSettingsSection()
             }
 
-            Section("自动同步 · WebDAV") {
+            Section("自动同步 · iCloud（首选）") {
+                ICloudSyncSection()
+            }
+
+            Section("备用同步 · WebDAV") {
                 WebDAVSettingsSection()
             }
 
