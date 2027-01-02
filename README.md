@@ -37,10 +37,11 @@
   - 首次引导与录音同意提示、设置页、清空全部
   - 原始音频默认 30 天自动删除（可改 7 / 30 / 90 天或永不），转写与摘要保留到手动删除
   - Watch 表盘 complication / Smart Stack：点按直接开始录音
-- **自动同步 · WebDAV（代码完成，真机验收中）**：
+- **自动同步 · WebDAV（2027-01-02 真机验证）**：
   - 在 iPhone 和 Apple Watch 的腕录中各自填写同一份 HTTPS WebDAV 文件夹和账号
   - Watch 录完音或打开 App 后自动上传；iPhone 打开 App 后自动拉取、导入并删除服务器上的文件
   - 不需要手动点按钮，也不需要关闭 iPhone 蓝牙
+  - 另加 watchOS 后台刷新调度：暂未传完时由系统在后台再试；watchOS 不允许第三方 App 永久常驻，不能保证实时
   - 可接坚果云、Nextcloud、群晖等支持 WebDAV 的服务；原始音频会上传到用户自己的 WebDAV 服务器
 - **CloudKit 私有库同步**：provider 代码已写好，但当前是 Personal Development Team，Apple 不允许 iCloud capability；需要 Apple Developer Program 付费团队后才能启用
 - **旧版同 Wi‑Fi 直传**：入口已移除（watchOS 会优先经 iPhone 代理，蓝牙开着时无法连本地 HTTP）
@@ -113,13 +114,12 @@ make check        # test + test-ios + build-ios + build-watch
 
 watchOS 的 URLSession 会优先经配对的 iPhone 代理网络请求，因此同局域网 HTTP 在蓝牙开着时不可用。旧的 `_wristnote._tcp` 直传代码保留用于调试，但已从两个 App 的界面移除。
 
-### 2027-01-01 真机验证记录
+### 2027-01-02 真机验证记录
 
-- iPhone 端已自动读取 WebDAV 配置并成功执行 PROPFIND；临时 HTTPS 隧道上的 PROPFIND / GET / PUT / DELETE 路径也已验证。
-- Apple Watch 端已进入自动上传并带上正确录音；但蓝牙保持开启时，`URLSession.upload` 对 WebDAV 地址报“TLS错误导致安全连接失败”。
-- 同一 Watch 对 `https://www.apple.com/` 的同类请求也报同样 TLS 错误，说明阻塞点在 watchOS 经 iPhone 的 companion proxy HTTPS 通路，而非 WebDAV 服务。
-- 强制 TLS 1.2、换隧道、本地 HTTP 的 companion 路径均失败；重启两台设备后未完成复测（需要先唤醒 Watch）。
-- 因此 WebDAV 自动同步的协议、配置与触发代码已完成并通过模拟器构建，但“蓝牙开启时自动同步”的真机端到端验收仍未通过，不能宣称已修复。
+- 2027-01-01 真机测试时，Watch 在蓝牙开启时通过 iPhone companion proxy 的 HTTPS 请求全部报 TLS 错误（同一地址对 `https://www.apple.com/` 也失败；iPhone 对同一地址正常）。
+- 重启两台设备后恢复：Watch 自动对 WebDAV 执行 PUT（音频 + 元数据，音频 SHA-256 一致）；iPhone 打开 App 自动 PROPFIND、GET、导入本地、再 DELETE 云端副本。全程蓝牙开启，没有手动点按钮。
+- 已补 `WKApplicationRefreshBackgroundTask` 后台续传：Watch 录完音会立即触发上传；若当前未传完，由系统后台刷新再试。watchOS 不允许第三方 App 永久常驻，因此后台刷新时机由系统决定，不能保证实时。
+- 真机验证使用临时本地 WebDAV 服务 + HTTPS 隧道和合成 1 秒音频；验证完成后测试录音已从云端删除。真实第三方 WebDAV（坚果云 / Nextcloud / 群晖）和较长录音仍需实际账号验收。
 
 > 当前机器的 iOS 模拟器没有中文 SpeechAnalyzer 语音资产，因此
 > `TranscriptionServiceTests` 会在找不到 `zh-CN` 资产时跳过；同一套

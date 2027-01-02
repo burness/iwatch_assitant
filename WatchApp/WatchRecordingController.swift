@@ -265,6 +265,7 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
         let infos = loadPendingInfos()
         guard !infos.isEmpty else { return }
         isWebDAVUploading = true
+        WatchBackgroundRefreshScheduler.schedule(after: 5 * 60)
         Task { [weak self] in
             guard let self else { return }
             let provider = WebDAVRecordingSyncProvider(configuration: configuration)
@@ -292,6 +293,9 @@ final class WatchRecordingController: NSObject, ObservableObject, WCSessionDeleg
                 print("WristNoteWatch: WebDAV upload failed: \(error.localizedDescription)")
             }
             self.isWebDAVUploading = false
+            if self.pendingCount > 0 {
+                WatchBackgroundRefreshScheduler.schedule(after: 15 * 60)
+            }
         }
     }
 

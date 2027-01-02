@@ -61,6 +61,11 @@ public enum WebDAVSettingsStore {
     /// Debug-only hook for end-to-end device testing without typing on the Watch.
     public static func applyDebugLaunchArgumentsIfPresent() {
         let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-clearWebDAVConfig") {
+            clear()
+            print("WristNoteSync: cleared debug WebDAV configuration")
+            return
+        }
         guard let url = value(after: "-webdavURL", in: arguments),
               let username = value(after: "-webdavUsername", in: arguments),
               let password = value(after: "-webdavPassword", in: arguments)
