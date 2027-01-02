@@ -72,7 +72,7 @@ watchOS 的 URLSession 会经配对的 iPhone 代理网络请求。NAS 等局域
 ## 开发约定
 
 - 目标平台：iOS 27 / watchOS 27
-- 每次改动都提交并推送到 `git@github.com:burness/iwatch_assitant.git`
+- 每次改动都提交并推送到 `git@github.com:babeplus/iwatch_assitant.git`
 - 提交前保证 Swift 源码可构建、相关测试通过
 - 隐私：原始音频会经用户配置的 WebDAV 服务器；DeepSeek 只接收转写文字。DeepSeek API Key 与 WebDAV 密码存本机钥匙串；无第三方分析 SDK
 
