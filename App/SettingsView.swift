@@ -23,6 +23,11 @@ struct SettingsView: View {
                     detail: "语音转写使用系统本地模型。摘要需要配置 DeepSeek API Key；未配置时转写仍保留，摘要暂不可用。"
                 )
                 privacyRow(
+                    icon: "calendar.badge.plus",
+                    title: "日程先给候选，由你确认",
+                    detail: "摘要会从原文里提取有明确时间的日程候选。只有你在确认弹窗点「确认添加」后，腕录才会请求日历权限并写入 iPhone 的默认日历。"
+                )
+                privacyRow(
                     icon: "person.crop.circle.badge.xmark",
                     title: "不登录、不追踪、无广告",
                     detail: "没有账号，也没有第三方分析 SDK。"

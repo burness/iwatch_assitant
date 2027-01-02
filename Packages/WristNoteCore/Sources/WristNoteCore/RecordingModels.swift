@@ -103,6 +103,54 @@ public struct SummaryAction: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
+/// A calendar item extracted from the transcript. It is only a proposal:
+/// nothing is written to EventKit until the user explicitly confirms it.
+public struct CalendarEventProposal: Codable, Hashable, Sendable, Identifiable {
+    public var id: UUID
+    public var title: String
+    public var start: Date
+    public var end: Date
+    public var isAllDay: Bool
+    public var location: String?
+    public var notes: String?
+    public var sourceStart: TimeInterval?
+    public var sourceEnd: TimeInterval?
+    public var isAddedToCalendar: Bool
+
+    public init(
+        id: UUID = UUID(),
+        title: String,
+        start: Date,
+        end: Date,
+        isAllDay: Bool = false,
+        location: String? = nil,
+        notes: String? = nil,
+        sourceStart: TimeInterval? = nil,
+        sourceEnd: TimeInterval? = nil,
+        isAddedToCalendar: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.start = start
+        self.end = max(start, end)
+        self.isAllDay = isAllDay
+        self.location = location
+        self.notes = notes
+        self.sourceStart = sourceStart
+        self.sourceEnd = sourceEnd
+        self.isAddedToCalendar = isAddedToCalendar
+    }
+
+    public var effectiveEnd: Date {
+        end > start ? end : start.addingTimeInterval(isAllDay ? 86_400 : 3_600)
+    }
+
+    public var sourceLabel: String? {
+        guard let sourceStart else { return nil }
+        return RecordingFormatting.timestamp(sourceStart)
+    }
+}
+
 public struct RecordingSummary: Codable, Hashable, Sendable {
     public var title: String
     public var tldr: String
@@ -111,6 +159,7 @@ public struct RecordingSummary: Codable, Hashable, Sendable {
     public var actions: [SummaryAction]
     public var openQuestions: [String]
     public var kind: RecordingKind
+    public var calendarProposals: [CalendarEventProposal]
 
     public init(
         title: String,
@@ -119,7 +168,8 @@ public struct RecordingSummary: Codable, Hashable, Sendable {
         decisions: [String] = [],
         actions: [SummaryAction] = [],
         openQuestions: [String] = [],
-        kind: RecordingKind = .meeting
+        kind: RecordingKind = .meeting,
+        calendarProposals: [CalendarEventProposal] = []
     ) {
         self.title = title
         self.tldr = tldr
@@ -128,6 +178,38 @@ public struct RecordingSummary: Codable, Hashable, Sendable {
         self.actions = actions
         self.openQuestions = openQuestions
         self.kind = kind
+        self.calendarProposals = calendarProposals
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case title, tldr, keyPoints, decisions, actions, openQuestions, kind, calendarProposals
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
+        tldr = try container.decodeIfPresent(String.self, forKey: .tldr) ?? ""
+        keyPoints = try container.decodeIfPresent([String].self, forKey: .keyPoints) ?? []
+        decisions = try container.decodeIfPresent([String].self, forKey: .decisions) ?? []
+        actions = try container.decodeIfPresent([SummaryAction].self, forKey: .actions) ?? []
+        openQuestions = try container.decodeIfPresent([String].self, forKey: .openQuestions) ?? []
+        kind = try container.decodeIfPresent(RecordingKind.self, forKey: .kind) ?? .meeting
+        calendarProposals = try container.decodeIfPresent(
+            [CalendarEventProposal].self,
+            forKey: .calendarProposals
+        ) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(title, forKey: .title)
+        try container.encode(tldr, forKey: .tldr)
+        try container.encode(keyPoints, forKey: .keyPoints)
+        try container.encode(decisions, forKey: .decisions)
+        try container.encode(actions, forKey: .actions)
+        try container.encode(openQuestions, forKey: .openQuestions)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(calendarProposals, forKey: .calendarProposals)
     }
 }
 
@@ -216,4 +298,3 @@ extension String {
         return trimmed.isEmpty ? nil : trimmed
     }
 }
-

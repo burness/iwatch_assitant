@@ -66,7 +66,8 @@ actor DeepSeekSummaryService: SummaryProviding {
 
     func summarize(
         transcript: [TranscriptSegment],
-        duration: TimeInterval
+        duration: TimeInterval,
+        context: SummaryContext = SummaryContext()
     ) async throws -> RecordingSummary {
         guard let apiKey = apiKeyProvider()?.trimmingCharacters(in: .whitespacesAndNewlines),
               !apiKey.isEmpty else {
@@ -88,8 +89,13 @@ actor DeepSeekSummaryService: SummaryProviding {
                 apiKey: apiKey,
                 model: model,
                 system: SummaryPromptBuilder.instructions,
-                prompt: SummaryPromptBuilder.prompt(transcript: transcript, duration: duration),
-                fallbackKind: fallbackKind
+                prompt: SummaryPromptBuilder.prompt(
+                    transcript: transcript,
+                    duration: duration,
+                    context: context
+                ),
+                fallbackKind: fallbackKind,
+                context: context
             )
         }
 
@@ -99,8 +105,13 @@ actor DeepSeekSummaryService: SummaryProviding {
                 apiKey: apiKey,
                 model: model,
                 system: SummaryPromptBuilder.instructions,
-                prompt: SummaryPromptBuilder.prompt(transcript: chunk, duration: duration),
-                fallbackKind: fallbackKind
+                prompt: SummaryPromptBuilder.prompt(
+                    transcript: chunk,
+                    duration: duration,
+                    context: context
+                ),
+                fallbackKind: fallbackKind,
+                context: context
             )
             partials.append(partial)
         }
@@ -110,7 +121,8 @@ actor DeepSeekSummaryService: SummaryProviding {
             model: model,
             system: SummaryPromptBuilder.mergeInstructions,
             prompt: SummaryPromptBuilder.mergePrompt(partials: partials),
-            fallbackKind: partials.first?.kind ?? fallbackKind
+            fallbackKind: partials.first?.kind ?? fallbackKind,
+            context: context
         )
     }
 
@@ -119,7 +131,8 @@ actor DeepSeekSummaryService: SummaryProviding {
         model: String,
         system: String,
         prompt: String,
-        fallbackKind: RecordingKind
+        fallbackKind: RecordingKind,
+        context: SummaryContext
     ) async throws -> RecordingSummary {
         let payload = ChatRequest(
             model: model,
@@ -182,7 +195,11 @@ actor DeepSeekSummaryService: SummaryProviding {
         }
 
         do {
-            return try SummaryPayloadParser.parse(content, fallbackKind: fallbackKind)
+            return try SummaryPayloadParser.parse(
+                content,
+                fallbackKind: fallbackKind,
+                context: context
+            )
         } catch {
             throw DeepSeekSummaryError.invalidPayload(error.localizedDescription)
         }

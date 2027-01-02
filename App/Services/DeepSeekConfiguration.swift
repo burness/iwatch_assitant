@@ -74,4 +74,22 @@ enum DeepSeekConfiguration {
         let stored = UserDefaults.standard.string(forKey: modelDefaultsKey)
         return availableModels.contains(where: { $0.id == stored }) ? stored! : defaultModel
     }
+
+    #if DEBUG
+    /// Debug-only hook for local device testing; the key is saved to the
+    /// Keychain and is never written to logs or source control.
+    static func applyDebugLaunchArgumentsIfPresent() {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-clearDeepSeekAPIKey") {
+            deleteAPIKey()
+            print("WristNoteSync: cleared Debug DeepSeek API key")
+            return
+        }
+        guard let index = arguments.firstIndex(of: "-deepSeekAPIKey"),
+              arguments.indices.contains(index + 1) else { return }
+        if saveAPIKey(arguments[index + 1]) {
+            print("WristNoteSync: applied Debug DeepSeek API key")
+        }
+    }
+    #endif
 }

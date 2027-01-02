@@ -13,6 +13,10 @@ struct RecordingDetailView: View {
     @State private var showRename = false
     @State private var titleDraft = ""
     @StateObject private var audioPlayer = RecordingAudioPlayer()
+    @State private var calendarProposalToConfirm: CalendarEventProposal?
+    @State private var calendarMessage: String?
+    @State private var showCalendarMessage = false
+    @State private var addingCalendarProposalID: UUID?
 
     private var recording: Recording? {
         store.recordings.first(where: { $0.id == recordingID })
@@ -85,6 +89,31 @@ struct RecordingDetailView: View {
             Button("保存") {
                 appModel.rename(recordingID: recordingID, title: titleDraft)
             }
+        }
+        .alert(
+            "添加到日历？",
+            isPresented: Binding(
+                get: { calendarProposalToConfirm != nil },
+                set: { presented in
+                    if !presented { calendarProposalToConfirm = nil }
+                }
+            ),
+            presenting: calendarProposalToConfirm
+        ) { proposal in
+            Button("取消", role: .cancel) {
+                calendarProposalToConfirm = nil
+            }
+            Button("确认添加") {
+                calendarProposalToConfirm = nil
+                addCalendarEvent(for: proposal)
+            }
+        } message: { proposal in
+            Text(calendarConfirmationMessage(proposal))
+        }
+        .alert("日历", isPresented: $showCalendarMessage) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(calendarMessage ?? "")
         }
         .onDisappear {
             audioPlayer.stop()
@@ -244,6 +273,20 @@ struct RecordingDetailView: View {
                     }
                 }
 
+                if !summary.calendarProposals.isEmpty {
+                    detailSection("建议的日程") {
+                        VStack(spacing: 11) {
+                            ForEach(summary.calendarProposals) { proposal in
+                                calendarProposalRow(proposal)
+                            }
+                            Text("只有你确认后，才会写入 iPhone 的默认日历。")
+                                .font(.caption2)
+                                .foregroundStyle(WristNoteTheme.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+
                 if !summary.openQuestions.isEmpty {
                     detailSection("待确认") {
                         VStack(alignment: .leading, spacing: 10) {
@@ -270,6 +313,112 @@ struct RecordingDetailView: View {
             parts.append("来源 \(source)")
         }
         return parts.joined(separator: " · ")
+    }
+
+    private func calendarProposalRow(_ proposal: CalendarEventProposal) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "calendar")
+                    .foregroundStyle(WristNoteTheme.accent)
+                Text(proposal.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(WristNoteTheme.ink)
+                Spacer()
+                if proposal.isAddedToCalendar {
+                    Label("已添加", systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(WristNoteTheme.accent)
+                }
+            }
+
+            Text(calendarTimeText(proposal))
+                .font(.footnote)
+                .foregroundStyle(WristNoteTheme.ink)
+            if let location = proposal.location {
+                Text("地点：\(location)")
+                    .font(.footnote)
+                    .foregroundStyle(WristNoteTheme.muted)
+            }
+            if let notes = proposal.notes {
+                Text(notes)
+                    .font(.footnote)
+                    .foregroundStyle(WristNoteTheme.muted)
+            }
+
+            HStack {
+                if let source = proposal.sourceLabel {
+                    Text("原文 \(source)")
+                        .font(.caption)
+                        .foregroundStyle(WristNoteTheme.muted)
+                }
+                Spacer()
+                if !proposal.isAddedToCalendar {
+                    Button("添加到日历…") {
+                        calendarProposalToConfirm = proposal
+                    }
+                    .font(.footnote)
+                    .buttonStyle(.bordered)
+                    .disabled(addingCalendarProposalID != nil)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(WristNoteTheme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(WristNoteTheme.line, lineWidth: 0.7)
+        )
+    }
+
+    private func calendarTimeText(_ proposal: CalendarEventProposal) -> String {
+        if proposal.isAllDay {
+            return "\(proposal.start.formatted(date: .abbreviated, time: .omitted)) · 全天"
+        }
+        let start = proposal.start.formatted(date: .abbreviated, time: .shortened)
+        let end = proposal.effectiveEnd.formatted(date: .abbreviated, time: .shortened)
+        return "\(start) – \(end)"
+    }
+
+    private func calendarConfirmationMessage(_ proposal: CalendarEventProposal) -> String {
+        var lines = [
+            "标题：\(proposal.title)",
+            "时间：\(calendarTimeText(proposal))"
+        ]
+        if let location = proposal.location {
+            lines.append("地点：\(location)")
+        }
+        if let source = proposal.sourceLabel {
+            lines.append("原文位置：\(source)")
+        }
+        lines.append("确认后会添加到 iPhone 的默认日历。")
+        return lines.joined(separator: "\n")
+    }
+
+    private func addCalendarEvent(for proposal: CalendarEventProposal) {
+        guard let recording else { return }
+        addingCalendarProposalID = proposal.id
+        Task { @MainActor in
+            defer { addingCalendarProposalID = nil }
+            do {
+                _ = try await CalendarEventService().add(
+                    proposal: proposal,
+                    recording: recording
+                )
+                if var updated = store.recordings.first(where: { $0.id == recording.id }),
+                   var summary = updated.summary,
+                   let index = summary.calendarProposals.firstIndex(where: { $0.id == proposal.id }) {
+                    summary.calendarProposals[index].isAddedToCalendar = true
+                    updated.summary = summary
+                    store.save(updated)
+                }
+                calendarMessage = "已添加到 iPhone 的默认日历。"
+            } catch {
+                calendarMessage = error.localizedDescription
+            }
+            showCalendarMessage = true
+        }
     }
 
     private func transcriptSection(_ recording: Recording) -> some View {

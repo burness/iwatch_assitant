@@ -22,14 +22,15 @@ final class AppModel: ObservableObject {
         }
         #endif
 
-        applyRetentionPolicy()
-        resumeUnfinished()
         WebDAVSettingsStore.applyDebugLaunchArgumentsIfPresent()
+        DeepSeekConfiguration.applyDebugLaunchArgumentsIfPresent()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-keepAwake") {
             UIApplication.shared.isIdleTimerDisabled = true
         }
         #endif
+        applyRetentionPolicy()
+        resumeUnfinished()
         fetchRemoteRecordingsIfNeeded()
     }
 

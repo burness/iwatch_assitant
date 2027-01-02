@@ -24,7 +24,11 @@ enum SummaryServiceError: LocalizedError {
 actor FoundationModelsSummaryService: SummaryProviding {
     private let mergeCharacterThreshold = 1_800
 
-    func summarize(transcript: [TranscriptSegment], duration: TimeInterval) async throws -> RecordingSummary {
+    func summarize(
+        transcript: [TranscriptSegment],
+        duration: TimeInterval,
+        context: SummaryContext = SummaryContext()
+    ) async throws -> RecordingSummary {
         let model = SystemLanguageModel.default
         guard model.isAvailable else {
             throw SummaryServiceError.modelUnavailable(availabilityDescription(model))
@@ -35,7 +39,12 @@ actor FoundationModelsSummaryService: SummaryProviding {
 
         let transcriptText = transcript.map(\.text).joined()
         if transcriptText.count <= mergeCharacterThreshold {
-            return try await singlePass(model: model, transcript: transcript, duration: duration)
+            return try await singlePass(
+                model: model,
+                transcript: transcript,
+                duration: duration,
+                context: context
+            )
         }
 
         let chunks = TranscriptChunker.chunks(from: transcript)
@@ -45,12 +54,16 @@ actor FoundationModelsSummaryService: SummaryProviding {
                 model: model,
                 instructions: SummaryPromptBuilder.instructions
             )
-            let prompt = SummaryPromptBuilder.prompt(transcript: chunk, duration: duration)
+            let prompt = SummaryPromptBuilder.prompt(
+                transcript: chunk,
+                duration: duration,
+                context: context
+            )
             let response = try await session.respond(
                 to: prompt,
                 options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 1_200)
             )
-            partials.append(try SummaryPayloadParser.parse(response.content))
+            partials.append(try SummaryPayloadParser.parse(response.content, context: context))
         }
 
         let mergeSession = LanguageModelSession(
@@ -64,26 +77,36 @@ actor FoundationModelsSummaryService: SummaryProviding {
         )
         return try SummaryPayloadParser.parse(
             mergeResponse.content,
-            fallbackKind: partials.first?.kind ?? .meeting
+            fallbackKind: partials.first?.kind ?? .meeting,
+            context: context
         )
     }
 
     private func singlePass(
         model: SystemLanguageModel,
         transcript: [TranscriptSegment],
-        duration: TimeInterval
+        duration: TimeInterval,
+        context: SummaryContext
     ) async throws -> RecordingSummary {
         let session = LanguageModelSession(
             model: model,
             instructions: SummaryPromptBuilder.instructions
         )
-        let prompt = SummaryPromptBuilder.prompt(transcript: transcript, duration: duration)
+        let prompt = SummaryPromptBuilder.prompt(
+            transcript: transcript,
+            duration: duration,
+            context: context
+        )
         let response = try await session.respond(
             to: prompt,
             options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 1_400)
         )
         let kind: RecordingKind = duration < 90 ? .quickNote : .meeting
-        return try SummaryPayloadParser.parse(response.content, fallbackKind: kind)
+        return try SummaryPayloadParser.parse(
+            response.content,
+            fallbackKind: kind,
+            context: context
+        )
     }
 
     private func availabilityDescription(_ model: SystemLanguageModel) -> String {

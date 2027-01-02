@@ -6,6 +6,7 @@ import WristNoteCore
 protocol SummaryProviding: Sendable {
     func summarize(
         transcript: [TranscriptSegment],
-        duration: TimeInterval
+        duration: TimeInterval,
+        context: SummaryContext
     ) async throws -> RecordingSummary
 }

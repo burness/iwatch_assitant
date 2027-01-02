@@ -21,6 +21,7 @@
 - 原始音频默认 30 天自动删除（可调 7 / 30 / 90 天或永不）；转写与摘要保留到手动删除
 - Watch 表盘 complication / Smart Stack：点按直接开始录音
 - 录音播放、watchOS 后台 WebDAV 刷新续传
+- DeepSeek 摘要会把原文明示的日程整理为 `calendarProposals`；用户确认后才写入 iPhone 默认日历
 - Watch 录音与 iPhone 的同步当前只走 **WebDAV**。旧的 WatchConnectivity、同 Wi‑Fi 直传、CloudKit 路径已删除。
 
 ## 同步：WebDAV
@@ -46,6 +47,13 @@ watchOS 的 URLSession 会经配对的 iPhone 代理网络请求。NAS 等局域
 - 实测录音 87,577 字节；iPhone 本地转写为“12345671234567。”，因未配置 DeepSeek API Key 而摘要失败
 - 已加入上传后的 DELETE 重试与孤立元数据自动回收（部分删除失败时下次拉取清理）
 - Watch 录完音会立即尝试上传；若未完成，用 `WKApplicationRefreshBackgroundTask` 后台重试。watchOS 不允许第三方 App 永久常驻，刷新时机由系统决定
+
+## 日历候选
+
+- DeepSeek prompt 带有录音开始时间、星期与时区，用来换算“明天下午三点”“下周三”等相对日期。
+- 只有原文明确出现会议、约会、预约、活动等且能确定日期/开始时间时才生成 `calendarProposals`；含糊的“改天聊”、普通待办和过去已发生的事件不生成候选；开始时间无法确定则不生成。
+- 摘要页显示候选的标题、时间、地点、原文位置和“原文”秒数。点「添加到日历…」会先弹出确认，点「确认添加」之后才请求日历权限并写入 iPhone 的默认日历；取消不会创建。
+- 创建事件只使用原文明确信息（`end` 缺失时默认 1 小时），备注带来源录音和原文时间。成功后将候选项标为“已添加”，不会重复创建。
 
 ## 仓库结构
 

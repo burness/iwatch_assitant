@@ -67,12 +67,16 @@ final class DeepSeekSummaryServiceTests: XCTestCase {
                 (json["thinking"] as? [String: Any])?["type"] as? String,
                 "disabled"
             )
+            let messages = json["messages"] as? [[String: Any]]
+            let userPrompt = messages?.last?["content"] as? String ?? ""
+            XCTAssertTrue(userPrompt.contains("2027-01-02 16:50:00"))
+            XCTAssertTrue(userPrompt.contains("calendarProposals"))
 
             let responseBody = """
             {
               "choices": [{
                 "message": {
-                  "content": "{\\"title\\":\\"发布计划\\",\\"tldr\\":\\"讨论了上线时间。\\",\\"keyPoints\\":[\\"确定发布日\\"],\\"decisions\\":[],\\"actions\\":[],\\"openQuestions\\":[],\\"kind\\":\\"meeting\\"}"
+                  "content": "{\\"title\\":\\"发布计划\\",\\"tldr\\":\\"讨论了上线时间。\\",\\"keyPoints\\":[\\"确定发布日\\"],\\"decisions\\":[],\\"actions\\":[],\\"openQuestions\\":[],\\"kind\\":\\"meeting\\",\\"calendarProposals\\":[{\\"title\\":\\"发布评审\\",\\"start\\":\\"2027-01-03T09:00:00+08:00\\",\\"end\\":null,\\"isAllDay\\":false,\\"location\\":null,\\"notes\\":null,\\"sourceStart\\":0,\\"sourceEnd\\":2}]}"
                 },
                 "finish_reason": "stop"
               }]
@@ -93,14 +97,25 @@ final class DeepSeekSummaryServiceTests: XCTestCase {
             apiKeyProvider: { "sk-test" },
             modelProvider: { "deepseek-flash" }
         )
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        let reference = calendar.date(
+            from: DateComponents(year: 2027, month: 1, day: 2, hour: 16, minute: 50)
+        )!
         let summary = try await service.summarize(
             transcript: [TranscriptSegment(start: 0, end: 2, text: "今天讨论发布计划。")],
-            duration: 60
+            duration: 60,
+            context: SummaryContext(
+                referenceDate: reference,
+                timeZoneIdentifier: calendar.timeZone.identifier
+            )
         )
 
         XCTAssertEqual(summary.title, "发布计划")
         XCTAssertEqual(summary.tldr, "讨论了上线时间。")
         XCTAssertEqual(summary.keyPoints, ["确定发布日"])
+        XCTAssertEqual(summary.calendarProposals.count, 1)
+        XCTAssertEqual(summary.calendarProposals.first?.title, "发布评审")
     }
 
     func testMissingKeyProducesActionableError() async {

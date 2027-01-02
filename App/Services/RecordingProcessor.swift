@@ -44,7 +44,11 @@ final class RecordingProcessor {
 
             let summary = try await summaryService.summarize(
                 transcript: recording.transcript,
-                duration: recording.duration
+                duration: recording.duration,
+                context: SummaryContext(
+                    referenceDate: recording.createdAt,
+                    timeZoneIdentifier: TimeZone.current.identifier
+                )
             )
             recording.summary = summary
             recording.state = .ready

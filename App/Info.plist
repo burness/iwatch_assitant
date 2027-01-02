@@ -25,6 +25,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>腕录需要访问日历，仅用于在你确认后添加录音中提到的日程。</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>腕录会在你确认后，把录音中提到的日程添加到日历。</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>腕录通过本地网络连接你配置的 NAS WebDAV 同步录音。</string>
 	<key>NSMicrophoneUsageDescription</key>

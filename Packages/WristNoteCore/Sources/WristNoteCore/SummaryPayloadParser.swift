@@ -26,6 +26,7 @@ public enum SummaryPayloadParser {
         var actions: [Action]?
         var openQuestions: [String]?
         var kind: String?
+        var calendarProposals: [CalendarProposal]?
 
         struct Action: Decodable {
             var text: String?
@@ -34,9 +35,24 @@ public enum SummaryPayloadParser {
             var sourceStart: Double?
             var sourceEnd: Double?
         }
+
+        struct CalendarProposal: Decodable {
+            var title: String?
+            var start: String?
+            var end: String?
+            var isAllDay: Bool?
+            var location: String?
+            var notes: String?
+            var sourceStart: Double?
+            var sourceEnd: Double?
+        }
     }
 
-    public static func parse(_ raw: String, fallbackKind: RecordingKind = .meeting) throws -> RecordingSummary {
+    public static func parse(
+        _ raw: String,
+        fallbackKind: RecordingKind = .meeting,
+        context: SummaryContext = SummaryContext()
+    ) throws -> RecordingSummary {
         guard let object = extractJSONObject(from: raw) else {
             throw SummaryPayloadError.noJSONObject
         }
@@ -53,7 +69,7 @@ public enum SummaryPayloadParser {
             throw SummaryPayloadError.invalidJSON
         }
 
-        return try normalize(payload, fallbackKind: fallbackKind)
+        return try normalize(payload, fallbackKind: fallbackKind, context: context)
     }
 
     public static func extractJSONObject(from raw: String) -> String? {
@@ -92,7 +108,11 @@ public enum SummaryPayloadParser {
         return nil
     }
 
-    private static func normalize(_ payload: Payload, fallbackKind: RecordingKind) throws -> RecordingSummary {
+    private static func normalize(
+        _ payload: Payload,
+        fallbackKind: RecordingKind,
+        context: SummaryContext
+    ) throws -> RecordingSummary {
         let kindValue = payload.kind?.trimmingCharacters(in: .whitespacesAndNewlines)
         let kind = kindValue.flatMap(RecordingKind.init(rawValue:)) ?? fallbackKind
         let keyPoints = clean(payload.keyPoints ?? [])
@@ -116,6 +136,11 @@ public enum SummaryPayloadParser {
             )
         }
 
+        let calendarProposals = parseCalendarProposals(
+            payload.calendarProposals ?? [],
+            context: context
+        )
+
         return RecordingSummary(
             title: title.isEmpty ? "未命名录音" : title,
             tldr: tldr,
@@ -123,8 +148,96 @@ public enum SummaryPayloadParser {
             decisions: Array(clean(payload.decisions ?? []).prefix(3)),
             actions: Array(actions.prefix(5)),
             openQuestions: Array(clean(payload.openQuestions ?? []).prefix(3)),
-            kind: kind
+            kind: kind,
+            calendarProposals: calendarProposals
         )
+    }
+
+    private static func parseCalendarProposals(
+        _ values: [Payload.CalendarProposal],
+        context: SummaryContext
+    ) -> [CalendarEventProposal] {
+        let timeZone = TimeZone(identifier: context.timeZoneIdentifier) ?? .current
+        let calendar = {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            return calendar
+        }()
+
+        var seen: Set<String> = []
+        var proposals: [CalendarEventProposal] = []
+        for value in values {
+            guard let title = trimmed(value.title), title.count <= 80,
+                  let startText = trimmed(value.start),
+                  let parsedStart = parseDate(startText, timeZone: timeZone) else {
+                continue
+            }
+            let isAllDay = value.isAllDay ?? false
+            let start = isAllDay ? calendar.startOfDay(for: parsedStart) : parsedStart
+            guard start >= calendar.startOfDay(for: context.referenceDate) else {
+                // Only future/today appointments are useful as new calendar items.
+                continue
+            }
+            let parsedEnd = trimmed(value.end).flatMap {
+                parseDate($0, timeZone: timeZone)
+            }
+            let end: Date
+            if isAllDay {
+                let explicitEnd = parsedEnd.map { calendar.startOfDay(for: $0) }
+                if let explicitEnd, explicitEnd > start {
+                    end = explicitEnd
+                } else {
+                    end = calendar.date(byAdding: .day, value: 1, to: start)
+                        ?? start.addingTimeInterval(86_400)
+                }
+            } else if let parsedEnd, parsedEnd > start {
+                end = parsedEnd
+            } else {
+                end = start.addingTimeInterval(3_600)
+            }
+
+            let startSeconds = sanitizedTime(value.sourceStart)
+            let endSeconds = sanitizedTime(value.sourceEnd, notBefore: startSeconds)
+            let dedupeKey = "\(title)|\(start.timeIntervalSince1970)"
+            guard seen.insert(dedupeKey).inserted else { continue }
+
+            proposals.append(CalendarEventProposal(
+                title: title,
+                start: start,
+                end: end,
+                isAllDay: isAllDay,
+                location: normalizedOptional(value.location),
+                notes: normalizedOptional(value.notes),
+                sourceStart: startSeconds,
+                sourceEnd: endSeconds
+            ))
+            if proposals.count == 5 { break }
+        }
+        return proposals
+    }
+
+    private static func parseDate(_ raw: String, timeZone: TimeZone) -> Date? {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.isLenient = false
+        formatter.timeZone = timeZone
+        let formats = [
+            "yyyy-MM-dd'T'HH:mm:ssXXXXX",
+            "yyyy-MM-dd'T'HH:mmXXXXX",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm",
+            "yyyy-MM-dd"
+        ]
+        for format in formats {
+            formatter.dateFormat = format
+            if let date = formatter.date(from: value) {
+                return date
+            }
+        }
+        return nil
     }
 
     private static func clean(_ values: [String]) -> [String] {
@@ -152,4 +265,3 @@ public enum SummaryPayloadParser {
         return value
     }
 }
-
