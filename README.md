@@ -39,7 +39,7 @@
   - Watch 表盘 complication / Smart Stack：点按直接开始录音
 - **同步：iCloud 首选，WebDAV 兜底（WebDAV 2027-01-02 真机验证）**：
   - 优先尝试 CloudKit 私有库（当前 Apple 账户的 iCloud）；iCloud 未授权、未登录或失败时才使用 WebDAV
-  - 在 iPhone 和 Apple Watch 的腕录中各自填写同一份 HTTPS WebDAV 文件夹和账号
+  - 在 iPhone 和 Apple Watch 的腕录中各自填写同一份 WebDAV 文件夹和账号
   - Watch 录完音或打开 App 后自动上传；iPhone 打开 App 后自动拉取、导入并删除服务器上的文件
   - 不需要手动点按钮，也不需要关闭 iPhone 蓝牙
   - 另加 watchOS 后台刷新调度：暂未传完时由系统在后台再试；watchOS 不允许第三方 App 永久常驻，不能保证实时
@@ -121,7 +121,13 @@ Watch 上传和 iPhone 拉取都会先检查 `RecordingCloudAvailability.hasClou
 2. 在 Apple Watch 的腕录里点 **WebDAV 同步设置**，填写同一份地址和账号。
 3. 以后 Watch 录完音或打开 App 会自动上传；iPhone 打开 App 会自动拉取、导入，导入成功后从 WebDAV 删除该录音的两个文件。
 
-音频和元数据分别保存为 `<UUID>.m4a` 与 `<UUID>.json`。服务器目录需要事先存在，并支持 PROPFIND、PUT、GET、DELETE 和 Basic Auth。WebDAV 地址必须以 HTTPS 开头且 Apple Watch 能访问。
+音频和元数据分别保存为 `<UUID>.m4a` 与 `<UUID>.json`。服务器目录需要事先存在，并支持 PROPFIND、PUT、GET、DELETE 和 Basic Auth。地址可用 HTTPS，或局域网内的 HTTP（私有 IPv4 / `.local`）；公网 HTTP 会被拒绝。
+
+### 当前 NAS 调试默认值
+
+- QNAP QTS 的 WebDAV 在 **`http://192.168.31.48:5007/`**（返回 `WWW-Authenticate: Basic realm="DAV-root"`）。`http://192.168.31.48/` 根路径只是 Apache，PROPFIND 返回 405，不是 WebDAV；`5008` 是同一功能的 QNAP 自签名 HTTPS 端口。
+- iPhone 和 Watch 的 WebDAV 地址输入框都已预填该 URL；`NSAllowsLocalNetworking` 已加入两个 Info.plist。
+- 还需要在两端各填一次 NAS 用户名和密码（或给测试启动参数传入 `-webdavUsername/-webdavPassword`）；不会把密码写进源码。未填账号密码前不会发起 WebDAV 同步。
 
 watchOS 的 URLSession 会优先经配对的 iPhone 代理网络请求，因此同局域网 HTTP 在蓝牙开着时不可用。旧的 `_wristnote._tcp` 直传代码保留用于调试，但已从两个 App 的界面移除。
 

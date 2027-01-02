@@ -16,7 +16,7 @@ struct WebDAVSettingsSection: View {
                 .font(.footnote)
                 .foregroundStyle(WristNoteTheme.muted)
 
-            TextField("WebDAV 文件夹地址（https://…/WristNote/）", text: $urlString)
+            TextField("WebDAV 地址（HTTP 仅限局域网）", text: $urlString)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
@@ -52,7 +52,7 @@ struct WebDAVSettingsSection: View {
                     .foregroundStyle(WristNoteTheme.muted)
             }
 
-            Text("需要可从 Apple Watch 访问的 HTTPS WebDAV 文件夹（例如坚果云、Nextcloud、群晖）。Watch 端需要单独填写同一份设置；两台设备不通过 iCloud 共享设置。音频会先上传到你的 WebDAV，再在 iPhone 导入成功后删除服务器上的文件。")
+            Text("地址可以是 HTTPS，或局域网内的 HTTP（例如 http://192.168.31.48:5007/）。默认已填 NAS 的 WebDAV 地址；Watch 端需要单独填写同一份用户名和密码。音频会先上传到你的 WebDAV，再在 iPhone 导入成功后删除服务器上的文件。")
                 .font(.footnote)
                 .foregroundStyle(WristNoteTheme.muted)
         }
@@ -60,11 +60,14 @@ struct WebDAVSettingsSection: View {
     }
 
     private func load() {
-        guard let configuration = WebDAVSettingsStore.loadConfiguration() else { return }
-        urlString = configuration.baseURL.absoluteString
-        username = configuration.username
-        password = configuration.password
-        hasSavedConfiguration = true
+        if let configuration = WebDAVSettingsStore.loadConfiguration() {
+            urlString = configuration.baseURL.absoluteString
+            username = configuration.username
+            password = configuration.password
+            hasSavedConfiguration = true
+        } else {
+            urlString = WebDAVSettingsStore.defaultBaseURL.absoluteString
+        }
     }
 
     private func save() {

@@ -21,7 +21,7 @@ struct WatchWebDAVSettingsView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
 
-                TextField("HTTPS 地址", text: $urlString)
+                TextField("WebDAV 地址", text: $urlString)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 TextField("用户名", text: $username)
@@ -59,7 +59,7 @@ struct WatchWebDAVSettingsView: View {
                 .buttonStyle(.bordered)
                 .font(.caption2)
 
-                Text("地址要使用 HTTPS，并且 Apple Watch 能访问。坚果云、Nextcloud、群晖等支持 WebDAV 的服务都可以。")
+                Text("地址默认填 NAS 的 http://192.168.31.48:5007/ 。也可以改填 HTTPS，或 Apple Watch 能访问的局域网 HTTP 地址。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -71,11 +71,14 @@ struct WatchWebDAVSettingsView: View {
     }
 
     private func load() {
-        guard let configuration = WebDAVSettingsStore.loadConfiguration() else { return }
-        urlString = configuration.baseURL.absoluteString
-        username = configuration.username
-        password = configuration.password
-        hasSavedConfiguration = true
+        if let configuration = WebDAVSettingsStore.loadConfiguration() {
+            urlString = configuration.baseURL.absoluteString
+            username = configuration.username
+            password = configuration.password
+            hasSavedConfiguration = true
+        } else {
+            urlString = WebDAVSettingsStore.defaultBaseURL.absoluteString
+        }
     }
 
     private func save() {

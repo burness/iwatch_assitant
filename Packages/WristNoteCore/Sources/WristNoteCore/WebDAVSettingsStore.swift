@@ -8,7 +8,7 @@ public enum WebDAVSettingsError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "请输入有效的 HTTPS WebDAV 文件夹地址。"
+            return "请填写有效的 WebDAV 地址（https，或局域网 http）、用户名和密码。"
         case .keychain(let status):
             return "无法写入钥匙串（\(status)）。"
         }
@@ -18,6 +18,9 @@ public enum WebDAVSettingsError: Error, LocalizedError {
 /// Local settings for the WebDAV provider. iPhone and Watch each keep their
 /// own credentials; they are intentionally not synced through iCloud.
 public enum WebDAVSettingsStore {
+    /// QNAP WebDAV Server discovered on the local NAS (HTTP port 5007).
+    public static let defaultBaseURL = URL(string: "http://192.168.31.48:5007/")!
+
     private static let service = "com.burness.wristnote.webdav"
     private static let urlKey = "wristnote.webdav.url"
     private static let usernameKey = "wristnote.webdav.username"
@@ -39,9 +42,9 @@ public enum WebDAVSettingsStore {
         let trimmedURL = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: trimmedURL),
               let scheme = url.scheme?.lowercased(),
-              scheme == "https",
               let host = url.host,
               !host.isEmpty,
+              scheme == "https" || (scheme == "http" && isLocalNetworkHost(host)),
               !username.isEmpty,
               !password.isEmpty
         else { throw WebDAVSettingsError.invalidURL }
@@ -91,6 +94,21 @@ public enum WebDAVSettingsStore {
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
+    }
+
+    private static func isLocalNetworkHost(_ host: String) -> Bool {
+        let lower = host.lowercased()
+        if lower == "localhost" || lower.hasSuffix(".local") { return true }
+        let octets = lower.split(separator: ".", omittingEmptySubsequences: false).compactMap {
+            Int($0)
+        }
+        guard octets.count == 4, octets.allSatisfy({ (0...255).contains($0) }) else {
+            return false
+        }
+        return octets[0] == 10
+            || (octets[0] == 172 && (16...31).contains(octets[1]))
+            || (octets[0] == 192 && octets[1] == 168)
+            || octets[0] == 127
     }
 
     private static func keychainValue(account: String) -> String? {
