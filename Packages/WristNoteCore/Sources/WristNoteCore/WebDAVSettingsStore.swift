@@ -19,7 +19,7 @@ public enum WebDAVSettingsError: Error, LocalizedError {
 /// own credentials; they are intentionally not synced through iCloud.
 public enum WebDAVSettingsStore {
     /// QNAP WebDAV Server discovered on the local NAS (HTTP port 5007).
-    public static let defaultBaseURL = URL(string: "http://192.168.31.48:5007/")!
+    public static let defaultBaseURL = URL(string: "http://192.168.31.48:5007/Public/")!
 
     private static let service = "com.burness.wristnote.webdav"
     private static let urlKey = "wristnote.webdav.url"

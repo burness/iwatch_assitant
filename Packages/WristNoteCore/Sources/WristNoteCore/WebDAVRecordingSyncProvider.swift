@@ -101,7 +101,12 @@ public final class WebDAVRecordingSyncProvider: RemoteRecordingSyncProvider, @un
                 uuidString: String(metadataName.dropLast(".json".count))
             ) else { continue }
             let audioName = "\(recordingID.uuidString).m4a"
-            guard names.contains(audioName) else { continue }
+            guard names.contains(audioName) else {
+                // Metadata is uploaded after audio, so a metadata-only entry is
+                // the leftover of an interrupted delete. Reclaim it.
+                try? await deleteNamedFile(metadataName)
+                continue
+            }
 
             let (metadataData, metadataResponse) = try await session.data(
                 for: authorizedRequest(url: baseURL.appendingPathComponent(metadataName), method: "GET")
@@ -133,15 +138,35 @@ public final class WebDAVRecordingSyncProvider: RemoteRecordingSyncProvider, @un
 
     public func confirmDelivered(recordingID: UUID) async throws {
         for extensionName in ["m4a", "json"] {
-            let (data, response) = try await session.data(
-                for: authorizedRequest(
-                    url: baseURL.appendingPathComponent("\(recordingID.uuidString).\(extensionName)"),
-                    method: "DELETE"
-                )
-            )
-            if let http = response as? HTTPURLResponse, http.statusCode == 404 { continue }
-            try validate(response, data: data)
+            try await deleteNamedFileWithRetry("\(recordingID.uuidString).\(extensionName)")
         }
+    }
+
+    private func deleteNamedFileWithRetry(_ name: String) async throws {
+        var lastError: Error?
+        for attempt in 0..<2 {
+            do {
+                try await deleteNamedFile(name)
+                return
+            } catch {
+                lastError = error
+                if attempt == 0 {
+                    try? await Task.sleep(for: .milliseconds(600))
+                }
+            }
+        }
+        if let lastError { throw lastError }
+    }
+
+    private func deleteNamedFile(_ name: String) async throws {
+        let (data, response) = try await session.data(
+            for: authorizedRequest(
+                url: baseURL.appendingPathComponent(name),
+                method: "DELETE"
+            )
+        )
+        if let http = response as? HTTPURLResponse, http.statusCode == 404 { return }
+        try validate(response, data: data)
     }
 
     private func listFileNames() async throws -> [String] {

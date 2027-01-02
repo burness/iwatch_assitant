@@ -125,17 +125,18 @@ Watch 上传和 iPhone 拉取都会先检查 `RecordingCloudAvailability.hasClou
 
 ### 当前 NAS 调试默认值
 
-- QNAP QTS 的 WebDAV 在 **`http://192.168.31.48:5007/`**（返回 `WWW-Authenticate: Basic realm="DAV-root"`）。`http://192.168.31.48/` 根路径只是 Apache，PROPFIND 返回 405，不是 WebDAV；`5008` 是同一功能的 QNAP 自签名 HTTPS 端口。
+- QNAP QTS 的 WebDAV 在 **`http://192.168.31.48:5007/Public/`**（共享文件夹是 `/Public`，大小写敏感；`/public` 返回 404）。`http://192.168.31.48/` 根路径只是 Apache，PROPFIND 返回 405，不是 WebDAV；`5008` 是同一功能的 QNAP 自签名 HTTPS 端口。
 - iPhone 和 Watch 的 WebDAV 地址输入框都已预填该 URL；`NSAllowsLocalNetworking` 已加入两个 Info.plist。
-- 还需要在两端各填一次 NAS 用户名和密码（或给测试启动参数传入 `-webdavUsername/-webdavPassword`）；不会把密码写进源码。未填账号密码前不会发起 WebDAV 同步。
+- 用户名和密码已通过调试启动参数写入 iPhone / Watch 的本地钥匙串（不会进源码或仓库）。重新安装 App 后需要重新填写或传入测试参数。
 
-watchOS 的 URLSession 会优先经配对的 iPhone 代理网络请求，因此同局域网 HTTP 在蓝牙开着时不可用。旧的 `_wristnote._tcp` 直传代码保留用于调试，但已从两个 App 的界面移除。
+watchOS 的 URLSession 会优先经配对的 iPhone 代理网络请求。iPhone 作为 HTTP 服务器、地址是 iPhone 本机或 loopback 时，这一路径在蓝牙开启下不可用；但局域网内另一台设备（如此 NAS）的 HTTP WebDAV 可经代理成功访问，已真机验证。旧的 `_wristnote._tcp` 直传代码保留用于调试，但已从两个 App 的界面移除。
 
 ### 2027-01-02 真机验证记录
 
 - 2027-01-01 真机测试时，Watch 在蓝牙开启时通过 iPhone companion proxy 的 HTTPS 请求全部报 TLS 错误（同一地址对 `https://www.apple.com/` 也失败；iPhone 对同一地址正常）。
 - 重启两台设备后恢复：Watch 自动对 WebDAV 执行 PUT（音频 + 元数据，音频 SHA-256 一致）；iPhone 打开 App 自动 PROPFIND、GET、导入本地、再 DELETE 云端副本。全程蓝牙开启，没有手动点按钮。
 - 已补 `WKApplicationRefreshBackgroundTask` 后台续传：Watch 录完音会立即触发上传；若当前未传完，由系统后台刷新再试。watchOS 不允许第三方 App 永久常驻，因此后台刷新时机由系统决定，不能保证实时。
+- 2027-01-02 用真实 QNAP `http://192.168.31.48:5007/Public/` 验证：Watch 自动把 87,577 字节待传录音 PUT 到 NAS；iPhone 自动拉取并导入，本地转写为“12345671234567。”，因未配 DeepSeek API Key 摘要状态失败。音频文件删除成功；元数据 DELETE 一次未完成，已清理并加入 DELETE 重试、孤儿元数据自动回收。真实 WebDAV 账号密码只保存在两端钥匙串。
 - 真机验证使用临时本地 WebDAV 服务 + HTTPS 隧道和合成 1 秒音频；验证完成后测试录音已从云端删除。真实第三方 WebDAV（坚果云 / Nextcloud / 群晖）和较长录音仍需实际账号验收。
 
 > 当前机器的 iOS 模拟器没有中文 SpeechAnalyzer 语音资产，因此
